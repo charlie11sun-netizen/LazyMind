@@ -4,6 +4,7 @@ import functools
 import hashlib
 import json
 import re
+from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
@@ -490,7 +491,13 @@ class Candidate:
     is_empty: bool
 
 
-def prepare_candidates(out_dir: Path, task_ids: list[str]) -> list[Candidate]:
+def prepare_candidates(
+    out_dir: Path,
+    task_ids: list[str],
+    *,
+    system_prompt: str = JUDGE_SYSTEM_PROMPT,
+    build_prompt: Callable[[str, dict[str, Any], RealTaskSpec], tuple[str, bool]] = build_judge_user_prompt,
+) -> list[Candidate]:
     candidates = []
     for task_id in task_ids:
         deliverable = out_dir / 'deliverables' / f'{task_id}__lazymind_full.json'
@@ -500,18 +507,21 @@ def prepare_candidates(out_dir: Path, task_ids: list[str]) -> list[Candidate]:
         if parsed.get('task_id') != task_id:
             raise ValueError(f'{task_id}: saved deliverable identifies a different task')
         blind_id = 'CAND-' + uuid4().hex[:12].upper()
-        prompt, is_empty = build_judge_user_prompt(blind_id, parsed, task)
-        fingerprint = hashlib.sha256((JUDGE_SYSTEM_PROMPT + prompt.replace(blind_id, 'CAND')).encode()).hexdigest()
+        prompt, is_empty = build_prompt(blind_id, parsed, task)
+        fingerprint = hashlib.sha256((system_prompt + prompt.replace(blind_id, 'CAND')).encode()).hexdigest()
         candidates.append(
             Candidate(task_id, blind_id, hashlib.sha256(payload).hexdigest(), fingerprint, prompt, is_empty)
         )
     return candidates
 
 
-def load_judgments(out_dir: Path, task_ids: list[str]) -> dict[str, dict[str, Any]]:
+def load_judgments(
+    out_dir: Path, task_ids: list[str], *, judgment_dir: Path | None = None
+) -> dict[str, dict[str, Any]]:
+    directory = judgment_dir if judgment_dir is not None else out_dir / 'judgments'
     judgments = {}
     for task_id in task_ids:
-        result = out_dir / 'judgments' / f'{task_id}.json'
+        result = directory / f'{task_id}.json'
         deliverable = out_dir / 'deliverables' / f'{task_id}__lazymind_full.json'
         if result.is_file() and deliverable.is_file():
             saved = json.loads(result.read_bytes())

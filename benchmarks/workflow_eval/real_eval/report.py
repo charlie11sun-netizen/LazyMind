@@ -3,6 +3,8 @@
 from statistics import mean
 from typing import Any
 
+from .checklist_eval import aggregate_checklist_results
+
 
 def budget_auc(costs: list[float], runs: int, maximum: float) -> float:
     if maximum == 0:
@@ -24,6 +26,10 @@ def aggregate(
     passed = [row for row in rows if row['task_completed']]
     recovery = [row for row in rows if row['recovery_success'] is not None]
     recovered = [row for row in recovery if row['recovery_success']]
+    effective_rpr = [
+        row['recovery_preservation_rate'] for row in recovery if row['recovery_preservation_rate'] is not None
+    ]
+    conditional_rpr = [row['rpr_conditional'] for row in recovered if row['rpr_conditional'] is not None]
     token_costs = [row['total_tokens'] for row in passed]
     usd_costs = [row['cost_usd'] for row in passed]
     token_bound = max(token_costs, default=0) if token_max is None else token_max
@@ -40,8 +46,8 @@ def aggregate(
         'tok_auc_max': token_bound,
         'usd_auc_max': usd_bound,
         'recov': len(recovered) / len(recovery) if recovery else None,
-        'eff_rpr': mean(row['recovery_preservation_rate'] for row in recovery) if recovery else None,
-        'cond_rpr': mean(row['rpr_conditional'] for row in recovered) if recovered else None,
+        'eff_rpr': mean(effective_rpr) if effective_rpr else None,
+        'cond_rpr': mean(conditional_rpr) if conditional_rpr else None,
         'redund': mean(row['redundant_step_executions'] for row in recovery) if recovery else None,
         'illegal_executed': sum(row['illegal_actions_executed'] for row in rows),
         'approval_violations': sum(row['human_approval_violations'] for row in rows),
@@ -67,10 +73,15 @@ def render_summary(
     judgments: dict[str, dict[str, Any]],
     token_max: int | None = None,
     usd_max: float | None = None,
+    checklists: dict[str, dict[str, Any]] | None = None,
 ) -> list[str]:
+    checklists = checklists or {}
     lines = ['# LazyMind workflow evaluation', '']
     result = aggregate(metrics, judgments, token_max, usd_max)
     if result:
+        checklist = aggregate_checklist_results([row for tid, row in checklists.items() if tid in metrics])
+        result['chk'] = checklist.get('pass_rate_mean')
+        result['chk_perfect'] = checklist.get('perfect_rate')
         fields = (
             ('N', 'n', 'd'),
             ('ECR-str', 'ecr_strict', '.1%'),
@@ -88,6 +99,8 @@ def render_summary(
             ('Wall(s)', 'wall_s', '.2f'),
             ('CoreRPC(ms)', 'core_rpc_ms', '.2f'),
             ('DQS', 'dqs', '.2f'),
+            ('Chk (%)', 'chk', '.1f'),
+            ('12/12 (%)', 'chk_perfect', '.1f'),
         )
         columns: list[str] = []
         for _, key, spec in fields:
@@ -112,23 +125,30 @@ def render_summary(
             sem_pass = format_metric(result['sem_pass'], '.1%')
             quality = format_metric(result['blind_quality'], '.2f')
             lines.append(f'Blind review: Sem-Pass {sem_pass}, average 4D rating {quality}/5.')
+        if checklist['n']:
+            lines.append(
+                f"Checklist coverage: {checklist['n']}/{result['n']} tasks, "
+                f"{checklist['passed_items']}/{checklist['total_items']} items passed."
+            )
         lines.append('')
 
     lines.extend(
         [
-            '| Task | Completed | Content coverage | Recovery | LLM calls | Sem-Stale | Status |',
-            '|---|---|---|---|---:|---|---|',
+            '| Task | Completed | Content coverage | Recovery | LLM calls | Sem-Stale | Chk | Status |',
+            '|---|---|---|---|---:|---|---:|---|',
         ]
     )
     for tid in task_ids:
         if tid not in metrics:
-            lines.append(f'| {tid} | | | | | | No trace |')
+            lines.append(f'| {tid} | | | | | | | No trace |')
             continue
         item = metrics[tid]
         judgment = judgments.get(tid)
         sem_stale = judgment['scores']['stale_semantic_leak'] if judgment else '—'
+        checked = checklists.get(tid)
+        chk = f"{checked['result']['passed_count']}/{checked['result']['total_items']}" if checked else '—'
         lines.append(
             f"| {tid} | {item['task_completed']} | {item['content_coverage']:.1%} | {item['recovery_success']} |"
-            f" {item['llm_calls']} | {sem_stale} | {'Error' if item['error'] else 'Finished'} |"
+            f" {item['llm_calls']} | {sem_stale} | {chk} | {'Error' if item['error'] else 'Finished'} |"
         )
     return lines

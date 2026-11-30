@@ -14,6 +14,14 @@ from ..eval.budget import BudgetLedger, TokenRates, write_json
 from ..eval.config import EVALCORE_BIN, RUNS_DIR, EvalConfig
 from ..eval.core_client import CoreClient
 from ..real_eval.blind_judge import judge_candidates, load_judgments, prepare_candidates
+from ..real_eval.checklist_eval import (
+    ITEMS_PER_TASK,
+    judge_checklist,
+    load_checklist_results,
+    load_task_checklists,
+    prepare_checklist_candidates,
+    write_checklist_report,
+)
 from ..real_eval.dqs import extract_deliverables_bundle
 from ..real_eval.pairwise_race_eval import prepare_pairs, run_pairwise
 from ..real_eval.report import render_summary
@@ -38,14 +46,7 @@ def validate_dataset() -> None:
     if set(ALL_TASKS) != expected or counts != [20, 9, 11]:
         raise ValueError('Expected 20 tasks with a 9/11 Regime A/B split')
 
-    checklist = json.loads((DATASET_DIR / 'checklist_240.json').read_text(encoding='utf-8'))
-    checks = checklist['by_task']
-    if (
-        set(checks) != expected
-        or any(len(items) != 12 for items in checks.values())
-        or len({item['item_id'] for items in checks.values() for item in items}) != 240
-    ):
-        raise ValueError('Expected 12 unique checklist items for each of the 20 tasks')
+    load_task_checklists()
 
     fixtures = {name: text for task in ALL_TASKS.values() for name, text in fixture_contents(task).items()}
     actual = {p.relative_to(DATASET_DIR).as_posix() for p in (DATASET_DIR / 'fixtures').rglob('*') if p.is_file()}
@@ -93,7 +94,7 @@ def lock_output(out_dir: Path):
         yield
 
 
-def load_metrics(out_dir: Path, task_ids: list[str]) -> dict[str, dict[str, Any]]:
+def load_metrics(out_dir: Path, task_ids: list[str], *, require_all: bool = False) -> dict[str, dict[str, Any]]:
     metrics = {}
     for tid in task_ids:
         checkpoint = out_dir / 'traces' / f'{tid}__lazymind_full.json'
@@ -101,6 +102,9 @@ def load_metrics(out_dir: Path, task_ids: list[str]) -> dict[str, dict[str, Any]
             metrics[tid] = json.loads(checkpoint.read_bytes())['metrics']
     if not metrics:
         raise ValueError('No saved LazyMind traces match the selected tasks')
+    if require_all and len(metrics) != len(task_ids):
+        missing = ', '.join(tid for tid in task_ids if tid not in metrics)
+        raise ValueError(f'Missing saved traces for: {missing}. Use --tasks to select a completed subset')
     return metrics
 
 
@@ -111,7 +115,8 @@ def write_summary(
     ledger: BudgetLedger | None = None,
 ) -> None:
     judgments = load_judgments(args.out_dir, list(metrics))
-    lines = render_summary(task_ids, metrics, judgments, args.token_auc_max, args.usd_auc_max)
+    checklists = load_checklist_results(args.out_dir, list(metrics))
+    lines = render_summary(task_ids, metrics, judgments, args.token_auc_max, args.usd_auc_max, checklists)
     if ledger is not None:
         reserved = sum(ledger.reservations.values())
         lines.extend(['', f'Accounted cost: ${ledger.spent_usd:.4f}. Unreconciled estimates: ${reserved:.4f}.'])
@@ -207,6 +212,9 @@ def main() -> int:
         '--blind-judge', action='store_true', help='Run independent blind review of saved deliverables'
     )
     action.add_argument(
+        '--checklist-judge', action='store_true', help='Blind-score the 12 original checklist items per task'
+    )
+    action.add_argument(
         '--pairwise-against', type=Path, help='Compare with another agent’s deliverables directory'
     )
     parser.add_argument('--pairwise-out-dir', type=Path, help='Override the comparison output directory')
@@ -246,7 +254,7 @@ def main() -> int:
 
     if (args.token_auc_max is not None and args.token_auc_max <= 0) or args.usd_auc_max == 0:
         parser.error('AUC upper bounds must be positive')
-    reviewing = args.blind_judge or args.pairwise_against is not None
+    reviewing = args.blind_judge or args.checklist_judge or args.pairwise_against is not None
     if args.pairwise_out_dir is not None and args.pairwise_against is None:
         parser.error('--pairwise-out-dir requires --pairwise-against')
     if args.dry_run and (args.preflight or args.list_tasks or args.report_only):
@@ -280,6 +288,14 @@ def main() -> int:
                 metrics = load_metrics(args.out_dir, task_ids)
                 candidates = prepare_candidates(args.out_dir, list(metrics))
                 print(f'[PASS] {len(candidates)} blinded prompts checked (0 LLM calls)')
+            elif args.checklist_judge:
+                load_metrics(args.out_dir, task_ids, require_all=True)
+                checklists = load_task_checklists()
+                candidates = prepare_checklist_candidates(args.out_dir, task_ids, checklists)
+                print(
+                    f'[PASS] {len(candidates)} blinded prompts, {ITEMS_PER_TASK * len(candidates)} checklist items'
+                    ' (0 LLM calls)'
+                )
             else:
                 print(
                     json.dumps(
@@ -349,6 +365,24 @@ def main() -> int:
                 finally:
                     write_summary(args, task_ids, metrics)
                 return 0
+            if args.checklist_judge:
+                metrics = load_metrics(args.out_dir, task_ids, require_all=True)
+                checklists = load_task_checklists()
+                candidates = prepare_checklist_candidates(args.out_dir, task_ids, checklists)
+                try:
+                    return judge_checklist(
+                        candidates,
+                        checklists,
+                        args.out_dir,
+                        config,
+                        rates,
+                        args.budget_usd,
+                        args.resume,
+                        args.stop_on_error,
+                    )
+                finally:
+                    write_checklist_report(args.out_dir, task_ids)
+                    write_summary(args, task_ids, metrics)
             return run_tasks(args, task_ids, config, rates)
     except (OSError, ValueError, RuntimeError, ImportError) as exc:
         print(f'[FAIL] {exc}', file=sys.stderr)
