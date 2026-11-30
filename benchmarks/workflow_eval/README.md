@@ -148,8 +148,34 @@ python -m benchmarks.workflow_eval.real_eval.analyze_publication --run benchmark
 
 ## 给 Codex 或外部 Agent 的启动提示词
 
-```text
-在当前 LazyMind 仓库中打开 benchmarks/workflow_eval/README.md。先编译本仓库的 evalcore，运行 --preflight、内核微基准和 B2 的 --dry-run。报告实际验证结果。等我给出模型、预算和运行授权后，再运行 B2 或全量任务。
+### 模板 1：环境自检与 4 题快速验证
 
-如果我指定用 LazyMind UI 或 MCP 跑某题，打开对应操作卡，只上传初始文件并按卡片设置澄清参数。在该会话等待卡片指定的步骤和完成次数，按顺序提交变更、版本操作和人工审批，最后用该题验收清单报告结果。
+```text
+请在当前 LazyMind 仓库根目录使用 `lazymind_full`，完成环境自检和 4 题快速验证。模型和密钥使用我已配置的 `OPENAI_MODEL`、`OPENAI_API_KEY` 和可选的 `OPENAI_BASE_URL`，以下单价替换为实际模型费率。
+
+1. 运行 `python -m benchmarks.workflow_eval.handoff_pack.run_lazymind_eval --preflight`，确认 `ppt-workflow`、`writer-workflow`、`paper-writing` 和 `bid_tech_proposal_writer` 可加载，`evalcore` 的 JSON-RPC 心跳正常。如果 `evalcore` 缺失或运行失败，按运行指南重新编译后再预检。
+2. 运行 `python -m benchmarks.workflow_eval.real_eval.bench_core_latency`，确认 Go Core 的状态投影和依赖失效延迟基准通过。
+3. 执行 `python -m benchmarks.workflow_eval.handoff_pack.run_lazymind_eval --tasks P2,W3,R2,B2 --input-usd-per-million <INPUT_RATE> --output-usd-per-million <OUTPUT_RATE> --seed 42 --workers 2 --budget-usd 2 --max-run-wall-s 3600 --resume --out-dir benchmarks/workflow_eval/runs/codex_lm_pilot4`。日志和输出中不得打印 API Key。
+4. 读取 `benchmarks/workflow_eval/runs/codex_lm_pilot4/summary.md`，汇报逐题通过情况、恢复保留率、冗余重跑、违规与拦截数，以及 Token 消耗和总费用。逐题指标以 `traces/` 下的对应记录为准。
+```
+
+### 模板 2：运行全部 20 题并整理报告
+
+```text
+请在当前 LazyMind 仓库根目录使用 `lazymind_full`，跑完全部 20 道真实工作流基准题并整理产出报告。模型和密钥使用我已配置的 OpenAI 兼容环境变量，以下单价替换为实际模型费率。
+
+1. 先运行 `python -m benchmarks.workflow_eval.handoff_pack.run_lazymind_eval --preflight`，确认 4 个原生工作流和 `evalcore` 正常。
+2. 执行 `python -m benchmarks.workflow_eval.handoff_pack.run_lazymind_eval --preset all20 --input-usd-per-million <INPUT_RATE> --output-usd-per-million <OUTPUT_RATE> --seed 42 --workers 4 --budget-usd 5 --max-run-wall-s 3600 --resume --out-dir benchmarks/workflow_eval/runs/codex_lm_all20_s42`。
+3. 汇总 `benchmarks/workflow_eval/runs/codex_lm_all20_s42/summary.md` 并列出 `deliverables/` 下的交付物。若有失败、超时或异常，从对应的 `traces/<TASK_ID>__lazymind_full.json` 读出原因；检查 20 份交付物是否全部落盘。
+```
+
+### 模板 3：通过已连接的 LazyMind MCP 执行指定题目
+
+```text
+请阅读 `benchmarks/workflow_eval/handoff_pack/dataset/LAZYMIND_TASK_PROMPTS.md` 中的任务 `<题号，例如 B2>`，在已连接的 LazyMind MCP 工作流中按任务卡执行。
+
+1. 启动任务卡指定的 `workflow_id`，载入 `benchmarks/workflow_eval/handoff_pack/dataset/fixtures/<题号>/` 中的初始输入文件并填写初始澄清参数。
+2. 按任务卡发送首轮指令，遵循 LazyMind 运行时返回的合法步骤与 `mode=human` 人工审批门控。
+3. 当指定的触发步骤达到任务卡要求的完成次数后，按该题 `perturbations/` 下的新版文件或槽位补丁更新内容，并发送中途变更指令。
+4. 记录依赖失效后保留的前置或并行步骤和刷新的下游步骤。按任务卡中必选槽位、更新后锚点和禁止残留旧值的要求，汇报执行结果与最终产物位置。
 ```
