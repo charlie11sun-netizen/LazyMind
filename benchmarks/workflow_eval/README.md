@@ -114,6 +114,31 @@ python -m benchmarks.workflow_eval.handoff_pack.run_lazymind_eval --out-dir benc
 
 结果默认写入该次运行的 `pairwise/`，也可用 `--pairwise-out-dir` 为不同对照组指定目录。`--resume` 单独复用输入相同且已完成的 A/B 或 B/A 判定。
 
+## 原版 Chk 逐项评分
+
+`--checklist-judge` 读取同一运行目录中已保存的交付物，由评审模型按原版提示词匿名判定[验收清单](handoff_pack/dataset/checklist_240.json)。每题 12 条，包含 5 条内容忠实度、4 条一致性和 3 条结构格式。每项记录通过或失败和证据。空交付物按原版规则记 0/12。
+
+默认评审全量 20 题共 240 项。单题或子集可通过 `--tasks` 选择。先用 `--dry-run` 验证提示词与项目数，再用与独立盲审相同的评审模型配置和定价参数正式运行。
+
+```text
+python -m benchmarks.workflow_eval.handoff_pack.run_lazymind_eval --out-dir benchmarks/workflow_eval/runs/all20 --checklist-judge --dry-run
+python -m benchmarks.workflow_eval.handoff_pack.run_lazymind_eval --out-dir benchmarks/workflow_eval/runs/all20 --checklist-judge --judge-model <JUDGE_MODEL> --input-usd-per-million <INPUT_RATE> --output-usd-per-million <OUTPUT_RATE> --budget-usd 2 --resume
+```
+
+逐项记录保存在 `checklist/judgments/`。`checklist_summary.json` 和 `checklist_report.md` 给出整体、Regime A、Regime B 的 Chk 平均通过率、三个维度的通过率和 12/12 满分率。满分率为全对题数除以已评分题数，报告同时显示覆盖数。总览 `summary.md` 也显示 Chk 和 12/12。
+
+## 多系统联合统计
+
+联合报告从各系统已保存的 `traces/*.json` 读取结果。每个文件沿用 `trace` 和 `metrics` 结构，其中 `trace` 提供 `task_id`、`system_id`、生成 `model` 和整数 `seed`，`metrics` 提供严格完成、恢复、Token、费用和质量等指标。用重复的 `--run` 指定多个目录。`SYSTEM=DIR` 给单系统目录指定显示名，已有多系统实验目录可直接写 `DIR`。
+
+```text
+python -m benchmarks.workflow_eval.real_eval.analyze_publication --run benchmarks/workflow_eval/runs/all20 --run other-agent=<OTHER_AGENT_RUN_DIR> --out-dir benchmarks/workflow_eval/runs/comparison
+```
+
+`comparison.md` 和 `comparison.json` 汇总各系统指标、使用同一开销上界的 Tok-AUC 与 USD-AUC，以及原版按锚点 Token 预算计算的 B-ECR。以 LazyMind 为默认锚点，通过同题、同生成模型、同种子构造配对。严格通过采用双侧精确 McNemar 检验，恢复、冗余、违规、DQS 和 AUC 的差异使用配对置换检验。报告显示配对数和未配对数，提供整体、Regime A/B 及各工作流切片。
+
+同一评审模型下的 Chk 结果也可配对，计算逐项通过率的差异和置换检验。原实验的 Chk 可用 `--checklist-summary <FILE>` 导入，系统名须与对应运行标签一致。联合报告只读已保存结果，调用 LLM 次数为零。
+
 ## 在 LazyMind UI 或 MCP 中逐题执行
 
 1. 打开 [20 道任务操作卡](handoff_pack/dataset/LAZYMIND_TASK_PROMPTS.md)，选定题目，在 LazyMind 工作区创建对应工作流。外部 Agent 可先通过 LazyMind 的 **设置 → 助手** 连接 MCP，再用已连接会话操作同一个工作流。
