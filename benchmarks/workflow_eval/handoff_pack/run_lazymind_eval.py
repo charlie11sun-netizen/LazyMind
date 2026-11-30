@@ -13,7 +13,10 @@ from typing import Any
 from ..eval.budget import BudgetLedger, TokenRates, write_json
 from ..eval.config import EVALCORE_BIN, RUNS_DIR, EvalConfig
 from ..eval.core_client import CoreClient
+from ..real_eval.blind_judge import judge_candidates, load_judgments, prepare_candidates
 from ..real_eval.dqs import extract_deliverables_bundle
+from ..real_eval.pairwise_race_eval import prepare_pairs, run_pairwise
+from ..real_eval.report import render_summary
 from ..real_eval.runner_lazymind import run_lazymind_task
 from ..real_eval.scorer import score_trace
 from ..real_eval.tasks import ALL_TASK_IDS, ALL_TASKS
@@ -90,6 +93,32 @@ def lock_output(out_dir: Path):
         yield
 
 
+def load_metrics(out_dir: Path, task_ids: list[str]) -> dict[str, dict[str, Any]]:
+    metrics = {}
+    for tid in task_ids:
+        checkpoint = out_dir / 'traces' / f'{tid}__lazymind_full.json'
+        if checkpoint.is_file():
+            metrics[tid] = json.loads(checkpoint.read_bytes())['metrics']
+    if not metrics:
+        raise ValueError('No saved LazyMind traces match the selected tasks')
+    return metrics
+
+
+def write_summary(
+    args: argparse.Namespace,
+    task_ids: list[str],
+    metrics: dict[str, dict[str, Any]],
+    ledger: BudgetLedger | None = None,
+) -> None:
+    judgments = load_judgments(args.out_dir, list(metrics))
+    lines = render_summary(task_ids, metrics, judgments, args.token_auc_max, args.usd_auc_max)
+    if ledger is not None:
+        reserved = sum(ledger.reservations.values())
+        lines.extend(['', f'Accounted cost: ${ledger.spent_usd:.4f}. Unreconciled estimates: ${reserved:.4f}.'])
+    (args.out_dir / 'summary.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    print(f"Results: {args.out_dir / 'summary.md'}")
+
+
 def run_tasks(args: argparse.Namespace, task_ids: list[str], config: EvalConfig, rates: TokenRates) -> int:
     out_dir = args.out_dir
     traces = out_dir / 'traces'
@@ -157,25 +186,7 @@ def run_tasks(args: argparse.Namespace, task_ids: list[str], config: EvalConfig,
             else:
                 print(f"[DONE] {tid}: completed={result['task_completed']}, LLM calls={result['llm_calls']}")
 
-    lines = [
-        '# LazyMind workflow evaluation',
-        '',
-        '| Task | Completed | Content coverage | Recovery | LLM calls | Status |',
-        '|---|---|---|---|---:|---|',
-    ]
-    for tid in task_ids:
-        if tid not in metrics:
-            lines.append(f'| {tid} | | | | | Cancelled |')
-            continue
-        item = metrics[tid]
-        lines.append(
-            f"| {tid} | {item['task_completed']} | {item['content_coverage']:.1%} | {item['recovery_success']} |"
-            f" {item['llm_calls']} | {'Error' if item['error'] else 'Finished'} |"
-        )
-    reserved = sum(ledger.reservations.values())
-    lines.extend(['', f'Accounted cost: ${ledger.spent_usd:.4f}. Unreconciled estimates: ${reserved:.4f}.'])
-    (out_dir / 'summary.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
-    print(f"Results: {out_dir / 'summary.md'}")
+    write_summary(args, task_ids, metrics, ledger)
     return int(len(metrics) != len(task_ids) or any(item['error'] for item in metrics.values()))
 
 
@@ -191,15 +202,26 @@ def main() -> int:
     action = parser.add_mutually_exclusive_group()
     action.add_argument('--preflight', action='store_true', help='Check dataset and Go Core with zero LLM calls')
     action.add_argument('--list-tasks', action='store_true')
-    action.add_argument('--dry-run', action='store_true', help='Print the resolved plan without running tasks')
+    action.add_argument('--report-only', action='store_true', help='Rebuild the report from saved traces')
+    action.add_argument(
+        '--blind-judge', action='store_true', help='Run independent blind review of saved deliverables'
+    )
+    action.add_argument(
+        '--pairwise-against', type=Path, help='Compare with another agent’s deliverables directory'
+    )
+    parser.add_argument('--pairwise-out-dir', type=Path, help='Override the comparison output directory')
+    parser.add_argument(
+        '--dry-run', action='store_true', help='Print the run or blind-review plan with zero LLM calls'
+    )
     tasks = parser.add_mutually_exclusive_group()
     tasks.add_argument('--tasks', help='Comma-separated task IDs, for example P2,B2')
     tasks.add_argument('--preset', choices=['all20'], default='all20')
     parser.add_argument('--out-dir', type=Path, default=RUNS_DIR / 'eval')
     parser.add_argument('--model', default=os.getenv('OPENAI_MODEL', ''), help='Overrides OPENAI_MODEL')
-    parser.add_argument(
-        '--base-url', default=os.getenv('OPENAI_BASE_URL') or None, help='Overrides OPENAI_BASE_URL'
-    )
+    parser.add_argument('--judge-model', default=os.getenv('OPENAI_JUDGE_MODEL', ''), help='Blind review model')
+    parser.add_argument('--base-url', help='Overrides the OpenAI-compatible base URL')
+    parser.add_argument('--token-auc-max', type=int, help='Common token limit for report AUC')
+    parser.add_argument('--usd-auc-max', type=finite_nonnegative, help='Common USD limit for report AUC')
     parser.add_argument('--input-usd-per-million', type=finite_nonnegative)
     parser.add_argument('--output-usd-per-million', type=finite_nonnegative)
     parser.add_argument('--budget-usd', type=finite_nonnegative, default=5.0)
@@ -222,44 +244,79 @@ def main() -> int:
     if min(args.workers, args.max_tokens, args.max_run_wall_s) <= 0:
         parser.error('--workers, --max-tokens and --max-run-wall-s must be positive')
 
+    if (args.token_auc_max is not None and args.token_auc_max <= 0) or args.usd_auc_max == 0:
+        parser.error('AUC upper bounds must be positive')
+    reviewing = args.blind_judge or args.pairwise_against is not None
+    if args.pairwise_out_dir is not None and args.pairwise_against is None:
+        parser.error('--pairwise-out-dir requires --pairwise-against')
+    if args.dry_run and (args.preflight or args.list_tasks or args.report_only):
+        parser.error('--dry-run can preview an evaluation or blind review')
+
     if args.list_tasks:
         for tid in ALL_TASK_IDS:
             task = ALL_TASKS[tid]
             regime = 'B' if task.perturbations else 'A'
             print(f'{tid:<3}  {task.workflow_id:<26}  {regime}  {task.title}')
         return 0
-    if args.dry_run:
-        print(
-            json.dumps(
-                {
-                    'system': 'lazymind_full',
-                    'tasks': task_ids,
-                    'model': args.model or None,
-                    'out_dir': str(args.out_dir),
-                    'workers': args.workers,
-                    'budget_usd': args.budget_usd,
-                    'resume': args.resume,
-                    'llm_calls': 0,
-                },
-                indent=2,
-            )
-        )
-        return 0
     try:
         if args.preflight:
             preflight()
             return 0
+        if args.report_only:
+            with lock_output(args.out_dir):
+                write_summary(args, task_ids, load_metrics(args.out_dir, task_ids))
+            return 0
+        model = args.judge_model if reviewing else args.model
+        if args.dry_run:
+            if args.pairwise_against is not None:
+                pairs = prepare_pairs(
+                    args.out_dir / 'deliverables',
+                    args.pairwise_against,
+                    task_ids,
+                    require_all=bool(args.tasks),
+                )
+                print(f'[PASS] {len(pairs)} matched pairs, {2 * len(pairs)} blinded prompts (0 LLM calls)')
+            elif args.blind_judge:
+                metrics = load_metrics(args.out_dir, task_ids)
+                candidates = prepare_candidates(args.out_dir, list(metrics))
+                print(f'[PASS] {len(candidates)} blinded prompts checked (0 LLM calls)')
+            else:
+                print(
+                    json.dumps(
+                        {
+                            'system': 'lazymind_full',
+                            'tasks': task_ids,
+                            'model': model or None,
+                            'out_dir': str(args.out_dir),
+                            'workers': args.workers,
+                            'budget_usd': args.budget_usd,
+                            'resume': args.resume,
+                            'llm_calls': 0,
+                        },
+                        indent=2,
+                    )
+                )
+            return 0
+
         api_key = os.getenv('OPENAI_API_KEY')
-        if not args.model or not api_key:
-            parser.error('Set OPENAI_MODEL (or --model) and OPENAI_API_KEY for a live run')
+        base_url = os.getenv('OPENAI_BASE_URL')
+        if reviewing:
+            api_key = os.getenv('OPENAI_JUDGE_API_KEY') or api_key
+            base_url = os.getenv('OPENAI_JUDGE_BASE_URL') or base_url
+            if not model:
+                parser.error('Set OPENAI_JUDGE_MODEL or --judge-model for blind review')
+        elif not model:
+            parser.error('Set OPENAI_MODEL or --model for a live run')
+        if not api_key:
+            parser.error('Set OPENAI_API_KEY (or OPENAI_JUDGE_API_KEY for blind review)')
         if args.input_usd_per_million is None or args.output_usd_per_million is None:
             parser.error("Set --input-usd-per-million and --output-usd-per-million to your provider's USD rates")
-        if not EVALCORE_BIN.is_file():
+        if not reviewing and not EVALCORE_BIN.is_file():
             parser.error('Build evalcore first (see the benchmark README)')
         config = EvalConfig(
-            model=args.model,
+            model=model,
             api_key=api_key,
-            base_url=args.base_url,
+            base_url=args.base_url or base_url,
             seed=args.seed,
             temperature=args.temperature,
             max_tokens=args.max_tokens,
@@ -267,8 +324,31 @@ def main() -> int:
             max_run_wall_s=args.max_run_wall_s,
         )
         rates = TokenRates(args.input_usd_per_million, args.output_usd_per_million)
-        args.out_dir.mkdir(parents=True, exist_ok=True)
+        if not reviewing:
+            args.out_dir.mkdir(parents=True, exist_ok=True)
         with lock_output(args.out_dir):
+            if args.pairwise_against is not None:
+                pairs = prepare_pairs(
+                    args.out_dir / 'deliverables',
+                    args.pairwise_against,
+                    task_ids,
+                    require_all=bool(args.tasks),
+                )
+                pairwise_out = args.pairwise_out_dir or args.out_dir / 'pairwise'
+                if pairwise_out.resolve() in {args.out_dir.resolve(), args.pairwise_against.resolve()}:
+                    raise ValueError('Choose a separate directory for pairwise results')
+                pairwise_out.mkdir(parents=True, exist_ok=True)
+                with lock_output(pairwise_out):
+                    run_pairwise(pairs, pairwise_out, config, rates, args.budget_usd, args.resume)
+                return 0
+            if args.blind_judge:
+                metrics = load_metrics(args.out_dir, task_ids)
+                candidates = prepare_candidates(args.out_dir, list(metrics))
+                try:
+                    judge_candidates(candidates, args.out_dir, config, rates, args.budget_usd, args.resume)
+                finally:
+                    write_summary(args, task_ids, metrics)
+                return 0
             return run_tasks(args, task_ids, config, rates)
     except (OSError, ValueError, RuntimeError, ImportError) as exc:
         print(f'[FAIL] {exc}', file=sys.stderr)

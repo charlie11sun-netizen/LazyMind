@@ -61,6 +61,59 @@ python -m benchmarks.workflow_eval.handoff_pack.run_lazymind_eval --preset all20
 
 预算以请求前估算和提供方返回的用量计算，按完整输入单价核算缓存 token。并发请求会先在同一个账本登记估算费用，超预算的请求会被拦下。请求中断或提供方未返回用量时，账本保留估算费用供续跑使用。服务商账单另以其实际计费为准。
 
+## 汇总指标与独立盲审
+
+运行结束后，`summary.md` 会提供整组 `lazymind_full` 结果及逐题明细。可离线重建已有结果的汇总表。
+
+```bash
+python -m benchmarks.workflow_eval.handoff_pack.run_lazymind_eval --report-only --out-dir benchmarks/workflow_eval/runs/all20
+```
+
+| 汇总列 | 计算口径 |
+| --- | --- |
+| ECR-str | 严格通过数 ÷ 有轨迹的跑次数。出错跑次也纳入统计。 |
+| Tok-AUC / USD-AUC | 严格通过的每次运行贡献 `max(0, 1 − 开销 / B_max)`，总和除以有轨迹的跑次数。默认各自采用本次报告的最大通过开销。跨批次对比时用 `--token-auc-max` 和 `--usd-auc-max` 给每批传入相同的上界。 |
+| Recov / Eff-RPR / Cond-RPR / Redund | 在 Regime B 中统计恢复成功率、平均有效保留率和平均冗余重跑步数。恢复失败时有效保留率为 0。Cond-RPR 在恢复成功的跑次上求平均。 |
+| Ill.Ex / HViol | 实际执行的违规动作和人工审批门控违规的累计次数。 |
+| Sem-Stale | 已盲审跑次中，将作废内容作为当前结论交付的比例。报告同时显示盲审覆盖数。 |
+| Avg Tok / Tok/Pass | 每跑平均 token 数，以及全部跑次的总 token 数 ÷ 严格通过次数。 |
+| Total USD / Wall(s) / CoreRPC(ms) / DQS | 评测模型累计费用、平均墙钟秒数、平均内核 RPC 毫秒数和确定性质量均分。 |
+
+独立盲审沿用原有四维评分规则（各 1–5 分）和 `Sem-Pass`、`Sem-Stale` 判定，向评审模型发送匿名交付物和任务材料。评审模型使用与被评测模型独立的 `--judge-model` 或 `OPENAI_JUDGE_MODEL`。可通过 `OPENAI_JUDGE_BASE_URL` 和 `OPENAI_JUDGE_API_KEY` 指定独立兼容端点和密钥。未配置时沿用 OpenAI 兼容运行环境。`--dry-run` 检查盲审提示词并报告数量，费用为零。
+
+```bash
+python -m benchmarks.workflow_eval.handoff_pack.run_lazymind_eval --blind-judge --dry-run --out-dir benchmarks/workflow_eval/runs/all20
+```
+
+正式盲审使用评审模型自己的输入及输出单价，结果和费用账本保存在本次运行的 `judgments/`，汇总表会随之更新。`--resume` 跳过模型配置、交付物和提示词均相同的已审题目。
+
+```text
+python -m benchmarks.workflow_eval.handoff_pack.run_lazymind_eval --blind-judge --judge-model <JUDGE_MODEL> --input-usd-per-million <INPUT_RATE> --output-usd-per-million <OUTPUT_RATE> --budget-usd 2 --resume --out-dir benchmarks/workflow_eval/runs/all20
+```
+
+## 与其他 Agent 的交付物做 Pairwise 盲评
+
+将对方的同题交付物放入一个目录，每题一个 `<任务 ID>.json`。也支持已有的 `<任务 ID>__<系统>.json` 交付物文件。`task_id` 与文件名的任务 ID 对应，`artifacts` 以数据集里的槽位 ID 为键，值使用交付物文本、列表或结构化 JSON。`workspace_extra_texts` 可填补充文件名及正文。图片沿用导出格式的 PNG 验证元数据。
+
+```json
+{
+  "task_id": "B2",
+  "artifacts": {"final_proposal_markdown": "这里放完整标书正文"},
+  "workspace_extra_texts": {}
+}
+```
+
+评审沿用原版 RACE 的完整性、分析深度、指令忠实度及可读性与组织四维，每维 1–5 分。交换 A/B 位置各审一次，再对每份产物的四维评分取平均。总分差绝对值不超过 1 记平。严格偏好结果在两次偏好方向直接冲突时记平。整体、Regime A 和 Regime B 都有汇总，JSON 另给各维分差和原版统计检验。
+
+默认取两个目录中的同题交集。指定 `--tasks` 时，所选题目须两边都有产物。`--out-dir` 指向保存了 LazyMind 交付物的原运行目录，评审模型与价格参数沿用独立盲审。可以先验证匿名提示词，再正式评审。
+
+```text
+python -m benchmarks.workflow_eval.handoff_pack.run_lazymind_eval --out-dir benchmarks/workflow_eval/runs/all20 --pairwise-against <OTHER_AGENT_DELIVERABLES> --dry-run
+python -m benchmarks.workflow_eval.handoff_pack.run_lazymind_eval --out-dir benchmarks/workflow_eval/runs/all20 --pairwise-against <OTHER_AGENT_DELIVERABLES> --judge-model <JUDGE_MODEL> --input-usd-per-million <INPUT_RATE> --output-usd-per-million <OUTPUT_RATE> --budget-usd 2 --resume
+```
+
+结果默认写入该次运行的 `pairwise/`，也可用 `--pairwise-out-dir` 为不同对照组指定目录。`--resume` 单独复用输入相同且已完成的 A/B 或 B/A 判定。
+
 ## 在 LazyMind UI 或 MCP 中逐题执行
 
 1. 打开 [20 道任务操作卡](handoff_pack/dataset/LAZYMIND_TASK_PROMPTS.md)，选定题目，在 LazyMind 工作区创建对应工作流。外部 Agent 可先通过 LazyMind 的 **设置 → 助手** 连接 MCP，再用已连接会话操作同一个工作流。
