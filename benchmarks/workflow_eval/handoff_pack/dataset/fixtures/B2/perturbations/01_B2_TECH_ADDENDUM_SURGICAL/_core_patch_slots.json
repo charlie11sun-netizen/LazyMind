@@ -1,0 +1,3 @@
+{
+  "technical_requirements": "Updated Technical Requirements (Addendum #1):\n- PERF-001: 影像并发检索吞吐量 QPS>=1200，平均响应时间 <= 120ms。\n- AVAIL-002: 全年可用性 >= 99.99%，双活容灾。\n- ARCH-003: 微服务容器化部署，架构图 + 2张效果图。\n- SEC-004: 全链路 SM4 国密加密算法。"
+}

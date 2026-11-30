@@ -1,0 +1,3 @@
+{
+  "experiment_document": "# SpecDecode-Graph Authoritative Experiment Log (v2 — Post-Tokenizer-Fix)\nDataset: N=400 prompts across MT-Bench and HumanEval.\nPatch Applied: Aligned BOS/whitespace tokenization between draft and verifier.\nVerified Authoritative Results: draft_accept_rate=0.79, speedup=2.64x, pass@1=74.8%, paired p=0.0004.\nLimitation: Verification tree overhead grows nonlinearly above depth K=8."
+}

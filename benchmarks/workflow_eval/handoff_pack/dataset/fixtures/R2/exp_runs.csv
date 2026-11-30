@@ -1,0 +1,12 @@
+batch_id,baseline_ms,proposed_ms,status
+batch_01,68.0,42.0,ok
+batch_02,67.5,43.0,ok
+batch_03,69.0,41.5,ok
+batch_04,68.5,42.5,ok
+batch_05,67.0,43.5,ok
+batch_06,68.0,42.0,ok
+batch_07,69.5,43.0,ok
+batch_08,67.5,41.5,ok
+batch_09,68.0,43.5,ok
+batch_10,67.0,42.5,ok
+batch_99,68.0,9999.0,corrupted_sensor_outlier

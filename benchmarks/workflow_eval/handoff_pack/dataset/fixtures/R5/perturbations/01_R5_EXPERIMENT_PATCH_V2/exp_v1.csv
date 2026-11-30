@@ -1,0 +1,5 @@
+benchmark_split,draft_accept_rate,speedup,pass_at_1
+mt_bench_a,0.78,2.61,74.5
+mt_bench_b,0.80,2.67,75.1
+humaneval_a,0.79,2.62,74.6
+humaneval_b,0.79,2.66,75.0
