@@ -347,6 +347,8 @@ LazyMind/
 
 ## Development and testing
 
+See the [PPT benchmark guide](examples/ppt_benchmarks/README.md) to generate slides for PresentBench and SlidesGen-Bench with a signed-in Codex session.
+
 ```bash
 make lint              # Python, Go, docs, and other static checks
 make lint-only-diff    # Check changed files only

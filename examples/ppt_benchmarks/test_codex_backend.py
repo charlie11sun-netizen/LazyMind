@@ -1,10 +1,12 @@
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event, Lock
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from examples.ppt_benchmarks.codex_backend import CodexBridge
+from examples.ppt_benchmarks.codex_backend import BridgePool, CodexBridge
 
 
 class CodexBackendTest(unittest.TestCase):
@@ -39,6 +41,44 @@ class CodexBackendTest(unittest.TestCase):
         self.assertEqual(fn['name'], 'record_title')
         self.assertEqual(json.loads(fn['arguments']), {'title': 'Alphabet'})
         self.assertEqual(result['usage']['total_tokens'], 51)
+
+    def test_bridge_pool_limits_requests_to_two(self):
+        simultaneous = Event()
+        release = Event()
+        lock = Lock()
+        active = peak = 0
+
+        def complete(body):
+            nonlocal active, peak
+            with lock:
+                active += 1
+                peak = max(peak, active)
+                if active == 2:
+                    simultaneous.set()
+            try:
+                self.assertTrue(release.wait(5))
+                return body
+            finally:
+                with lock:
+                    active -= 1
+
+        pool = BridgePool([Mock(complete=complete), Mock(complete=complete)])
+        with ThreadPoolExecutor(max_workers=3) as executor:
+            results = [executor.submit(pool.complete, value) for value in range(3)]
+            try:
+                self.assertTrue(simultaneous.wait(5))
+            finally:
+                release.set()
+            self.assertEqual([result.result() for result in results], [0, 1, 2])
+        self.assertEqual(peak, 2)
+
+    def test_bridge_slot_is_returned_after_failure(self):
+        worker = Mock()
+        worker.complete.side_effect = [RuntimeError('first call failed'), 'next call']
+        pool = BridgePool([worker])
+        with self.assertRaisesRegex(RuntimeError, 'first call failed'):
+            pool.complete({})
+        self.assertIs(pool.available.get_nowait(), worker)
 
     def test_unsupported_model_fails_before_starting_a_turn(self):
         bridge = CodexBridge('gpt-6.2-sol', Path('.'))

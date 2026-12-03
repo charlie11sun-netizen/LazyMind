@@ -1,11 +1,11 @@
 # Generate PPTs with LazyMind and paper baselines
 
-This example uses two pinned public tasks. LazyMind, DeepPresenter, and DeepSlides each consume the original prompt and PDF for both tasks and produce editable PowerPoint files.
+This example uses two pinned public tasks. LazyMind, DeepPresenter, and DeepSlides produce editable PowerPoint files. The PPTAgent v2.0.0 free-form runner exports HTML and PDF. All methods consume the original prompt and PDF.
 
 | Task | Data source | Generate with |
 |---|---|---|
-| Alphabet 2024 Q1 | [PresentBench](https://huggingface.co/datasets/PresentBench/PresentBench) | LazyMind, [DeepPresenter](https://github.com/icip-cas/PPTAgent), [DeepSlides](https://github.com/sxswz213/DeepSlides) |
-| 50 Million Steps | [SlidesGen-Bench](https://github.com/YunqiaoYang/SlidesGen-Bench) | LazyMind, DeepPresenter, DeepSlides |
+| Alphabet 2024 Q1 | [PresentBench](https://huggingface.co/datasets/PresentBench/PresentBench) | LazyMind, [DeepPresenter](https://github.com/icip-cas/PPTAgent), [DeepSlides](https://github.com/sxswz213/DeepSlides), PPTAgent v2.0.0 |
+| 50 Million Steps | [SlidesGen-Bench](https://github.com/YunqiaoYang/SlidesGen-Bench) | LazyMind, DeepPresenter, DeepSlides, PPTAgent v2.0.0 |
 
 Run the commands from the LazyMind checkout root. Use Python 3.12, Docker, Node.js, Chromium with Playwright, and Poppler. The DeepSlides execution container provides LibreOffice. Keep the run directories, API keys, and LazyMind session JSON outside the checkout.
 
@@ -109,4 +109,26 @@ With the two upstream checkouts, environments and containers installed as above,
 
 Switch `--dataset` and pick a fresh output directory to run the other task with either method. If DeepPresenter's Python Docker client uses a non-default Docker context, set `DOCKER_HOST` to that context's endpoint before running it.
 
+DeepSlides accepts `--model-concurrency 2` with `--backend codex`. The default is one request at a time.
+
 A loopback adapter translates the methods' existing model requests into Codex App Server turns. The Python workflows still execute their own tools and export the slides. Each run records the selected backend and model in `result.json`; App Server diagnostics are saved under the sibling `<output>-codex` directory.
+
+### Run the PPTAgent v2.0.0 free-form release
+
+PPTAgent v2.0.0 includes the original DeepPresenter free-form workflow. This runner pins that release and preserves its research, HTML design, and PDF rendering stages. Use the signed-in Codex session, the Python environment and Chromium from the DeepPresenter setup, and its `deeppresenter-sandbox` image. The sandbox runs without network access. pypdf and Poppler extract the source PDF text and page images locally. Research, design, and vision requests use `gpt-6.2-sol low`. The runner excludes external searches, downloads, and image generation. It adjusts the upstream context threshold to 120,000 tokens to account for the Codex session instructions.
+
+```bash
+PPTAGENT_V2="$WORK/PPTAgent-v2"
+git clone --filter=blob:none --sparse --depth 1 --branch v2.0.0 \
+  https://github.com/icip-cas/PPTAgent.git "$PPTAGENT_V2"
+git -C "$PPTAGENT_V2" sparse-checkout set deeppresenter
+git -C "$PPTAGENT_V2" apply "$PWD/examples/ppt_benchmarks/pptagent-v2-compat.patch"
+
+for DATASET in presentbench slidesgen; do
+  "$PRESENTER_PY" -m examples.ppt_benchmarks.run_pptagent \
+    "$WORK/cases" "$WORK/pptagent-v2-$DATASET" --checkout "$PPTAGENT_V2" \
+    --dataset "$DATASET"
+done
+```
+
+The runner saves the native `slides.pdf`, the HTML and local assets in the run workspace, and their provenance in `result.json`. The original free-form workflow exports HTML and PDF, so SlidesGen-Bench PPTX editability is unavailable for these decks. The [PresentBench paper](https://arxiv.org/html/2603.07244v1) used this release with a different model and tool configuration.

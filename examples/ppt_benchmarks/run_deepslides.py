@@ -129,10 +129,14 @@ def main():
     parser.add_argument('--sandbox-image', default='ppt-benchmarks-deepslides')
     parser.add_argument('--dataset', choices=DATASET_CASES, default='slidesgen')
     parser.add_argument('--backend', choices=BACKENDS, default='api')
+    parser.add_argument('--model-concurrency', type=int, choices=(1, 2), default=1,
+                        help='Maximum concurrent model requests for the signed-in Codex backend')
     args = parser.parse_args()
+    if args.backend == 'api' and args.model_concurrency != 1:
+        parser.error('--model-concurrency applies to the Codex backend')
     os.umask(0o077)
     output = args.output.resolve()
-    with model_session(args.backend, output) as target:
+    with model_session(args.backend, output, concurrency=args.model_concurrency) as target:
         asyncio.run(run(args.cases, output, args.sandbox_image, args.dataset,
                         target=target, backend=args.backend))
 
