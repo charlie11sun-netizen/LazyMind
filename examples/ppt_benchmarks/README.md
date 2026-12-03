@@ -132,3 +132,7 @@ done
 ```
 
 The runner saves the native `slides.pdf`, the HTML and local assets in the run workspace, and their provenance in `result.json`. The original free-form workflow exports HTML and PDF, so SlidesGen-Bench PPTX editability is unavailable for these decks. The [PresentBench paper](https://arxiv.org/html/2603.07244v1) used this release with a different model and tool configuration.
+
+## 4. Score the generated decks
+
+Use the same ChatGPT login to score a saved deck. The [scoring guide](scoring/README.md#score-pptagent-with-the-dataset-rubric) shows how to pass PPTAgent's PDF and run the matching dataset rubric with `--dataset-only`. The scorer also accepts an existing PPTX and records cache usage for each judge call.
