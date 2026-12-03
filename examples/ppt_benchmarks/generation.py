@@ -19,7 +19,7 @@ def connection():
 
 
 @contextmanager
-def model_session(backend, output):
+def model_session(backend, output, *, concurrency=1):
     if backend == 'api':
         base, key = connection()
         yield MODEL, base, key
@@ -27,10 +27,10 @@ def model_session(backend, output):
     if backend != 'codex':
         raise ValueError(f'Unknown generation backend: {backend}')
 
-    from .codex_backend import CodexBridge, local_endpoint
+    from .codex_backend import codex_endpoint
 
     if output.exists():
         raise FileExistsError(f'Use a new output directory: {output}')
     work = output.with_name(output.name + '-codex')
-    with CodexBridge(CODEX_MODEL, work, EFFORT) as bridge, local_endpoint(bridge) as (base, nonce):
+    with codex_endpoint(CODEX_MODEL, work, EFFORT, concurrency=concurrency) as (base, nonce):
         yield CODEX_MODEL, base, nonce

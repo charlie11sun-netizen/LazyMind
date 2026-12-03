@@ -1,6 +1,6 @@
 # Score PPT benchmark outputs with Codex
 
-Run from the LazyMind checkout root. This scores one PPTX from any generation workflow on one of the two pinned cases in [the PPT benchmark example](../README.md).
+Run from the LazyMind checkout root. This scores one PPTX or native PDF from any generation workflow on one of the two pinned cases in [the PPT benchmark example](../README.md).
 
 | Score | Scope | Implementation |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ The judge is fixed to `gpt-6.2-sol` with `low` reasoning for every model-based c
 
 Use Python 3.12, Poppler (`pdftoppm` and `pdfinfo`), and the Codex CLI with App Server fork and turn history support. Install LibreOffice (`soffice`) if you need to render the PPTX. Use the same ChatGPT login as the generation backend. Run `codex login` to sign in and `codex login status` to verify the session. The runner requires that login and uses the account's Codex usage allowance.
 
-Use the same `WORK`, `DEEP_PRESENTER`, and `PRESENTER_PY` as in the [generation example](../README.md) with the DeepPresenter checkout installed. Its language model is fetched on first use. The language model can be preloaded with `"$PRESENTER_PY" -c 'from pptagent.model_utils import _get_lid_model; _get_lid_model()'`.
+Use `WORK` and `PRESENTER_PY` from the [generation example](../README.md) or point them to your benchmark files and scoring Python environment. The paper rubrics also require `DEEP_PRESENTER` and an environment with that checkout installed. The paper scorer fetches its language detector on first use. To preload it, run `"$PRESENTER_PY" -c 'from pptagent.model_utils import _get_lid_model; _get_lid_model()'`.
 
 ```bash
 "$PRESENTER_PY" -m pip install -r examples/ppt_benchmarks/scoring/requirements.txt huggingface_hub
@@ -47,7 +47,27 @@ for filename in (
 PY
 ```
 
-## Run
+## Score PPTAgent with the dataset rubric
+
+After generating both decks with the [PPTAgent instructions](../README.md#run-the-pptagent-v200-free-form-release), pass each PDF to the scorer. PresentBench applies the task's checklist and weights. SlidesGen-Bench scores QuizBank and can also calculate aesthetics if you pass the local model below.
+
+```bash
+"$PRESENTER_PY" -m examples.ppt_benchmarks.scoring \
+  --dataset presentbench --dataset-only --cases "$WORK/cases" \
+  --pdf "$WORK/pptagent-v2-presentbench/slides.pdf" \
+  --dataset-code "$WORK/PresentBench" --presentbench-data "$WORK/presentbench-data" \
+  --out "$WORK/scores-pptagent-presentbench"
+
+"$PRESENTER_PY" -m examples.ppt_benchmarks.scoring \
+  --dataset slidesgen --dataset-only --cases "$WORK/cases" \
+  --pdf "$WORK/pptagent-v2-slidesgen/slides.pdf" \
+  --dataset-code "$WORK/SlidesGen-Bench" \
+  --out "$WORK/scores-pptagent-slidesgen"
+```
+
+The same mode accepts `--pptx` for a PowerPoint deck. A PDF-only run records SlidesGen-Bench PPTX editability as null. Use a fresh output directory when switching rubric scope.
+
+## Score with the paper rubrics too
 
 ```bash
 "$PRESENTER_PY" -m examples.ppt_benchmarks.scoring \
@@ -64,7 +84,9 @@ PY
   --out "$WORK/scores-deepslides-steps"
 ```
 
-Use `--pdf` if you already have the PDF exported from that exact PPTX. Use `--prepare-only` to render and run the deterministic checks before starting Codex. Use a separate output directory per deck.
+For a native PDF, such as a PPTAgent v2.0.0 free-form deck, replace `--pptx` with `--pdf "$WORK/pptagent-v2-presentbench/slides.pdf"` or the corresponding SlidesGen-Bench PDF. The visual and content rubrics still apply. SlidesGen-Bench records editability as null for PDF-only inputs.
+
+Use both `--pptx` and `--pdf` if you already have the PDF exported from that exact PPTX. Use `--prepare-only` to render and run the deterministic checks before starting Codex. Use a separate output directory per deck. Use `--model-concurrency 2` for up to two simultaneous independent scoring requests.
 
 For SlidesGen-Bench's visual metrics, install PaddleOCR, the PaddlePaddle runtime for your platform, OpenCV, SciPy, scikit-image and pyrtools in the scoring environment. Download [PP-DocLayout_plus-L](https://huggingface.co/PaddlePaddle/PP-DocLayout_plus-L) and pass its directory as `--aesthetics-model`. The same directory can be scored once and the visual metrics attached later without repeating judge calls.
 

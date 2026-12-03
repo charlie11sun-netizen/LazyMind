@@ -1,10 +1,11 @@
 """Local Chat Completions adapter for a ChatGPT-authenticated Codex App Server."""
 
 from base64 import b64decode
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager, suppress
 from hmac import compare_digest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+from itertools import count
 import os
 from pathlib import Path
 from queue import Empty, Queue
@@ -23,12 +24,13 @@ KEY_VARS = ('OPENAI_API_KEY', 'OPENAI_API_KEY2', 'CODEX_API_KEY', 'OPENAI_BASE_U
 
 
 class CodexBridge:
-    def __init__(self, model, work, effort='low'):
+    def __init__(self, model, work, effort='low', *, request_ids=None):
         self.model, self.work, self.effort = model, Path(work), effort
         self.lock = Lock()
         self.events = Queue()
         self.sequence = 0
         self.requests = 0
+        self.request_ids = count(1) if request_ids is None else request_ids
         self.proc = None
 
     def __enter__(self):
@@ -63,7 +65,8 @@ class CodexBridge:
                     self.proc.kill()
                     self.proc.wait()
             if self.proc.stdin is not None:
-                self.proc.stdin.close()
+                with suppress(BrokenPipeError):
+                    self.proc.stdin.close()
             if self.proc.stdout is not None:
                 self.proc.stdout.close()
         self.stderr.close()
@@ -160,7 +163,7 @@ class CodexBridge:
             inputs = self._inputs(body['messages'], Path(folder))
             with self.lock:
                 self.requests += 1
-                number = self.requests
+                number = next(self.request_ids)
                 thread = self._request('thread/start', {
                     'model': self.model, 'modelProvider': 'openai', 'sandbox': 'read-only',
                     'approvalPolicy': 'never', 'ephemeral': True, 'cwd': str(self.work),
@@ -268,3 +271,37 @@ def local_endpoint(bridge):
         finally:
             server.shutdown()
             worker.join()
+
+
+class BridgePool:
+    """Give each in-flight request its own App Server connection and event queue."""
+
+    def __init__(self, bridges):
+        self.available = Queue()
+        for bridge in bridges:
+            self.available.put(bridge)
+
+    def complete(self, body):
+        bridge = self.available.get()
+        try:
+            return bridge.complete(body)
+        finally:
+            self.available.put(bridge)
+
+
+@contextmanager
+def codex_endpoint(model, work, effort, *, concurrency=1):
+    if concurrency not in (1, 2):
+        raise ValueError('Codex model concurrency must be 1 or 2')
+    with ExitStack() as stack:
+        if concurrency == 1:
+            bridge = stack.enter_context(CodexBridge(model, work, effort))
+        else:
+            request_ids = count(1)
+            bridges = [
+                stack.enter_context(CodexBridge(model, work / f'worker-{number}', effort, request_ids=request_ids))
+                for number in range(1, concurrency + 1)
+            ]
+            bridge = BridgePool(bridges)
+        with local_endpoint(bridge) as endpoint:
+            yield endpoint

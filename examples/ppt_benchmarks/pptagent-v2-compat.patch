@@ -1,0 +1,117 @@
+diff --git a/deeppresenter/deeppresenter/main.py b/deeppresenter/deeppresenter/main.py
+index 9b9aecd..3a83a1e 100644
+--- a/deeppresenter/deeppresenter/main.py
++++ b/deeppresenter/deeppresenter/main.py
+@@ -35,7 +35,6 @@ class AgentLoop:
+             self.workspace / "history" / "deeppresenter-loop.log",
+         )
+         debug(f"Initialized AgentLoop with workspace={self.workspace}")
+-        debug(f"Config: {self.config.model_dump_json(indent=2)}")
+
+     @timer("DeepPresenter Loop")
+     async def run(
+@@ -45,7 +44,7 @@ class AgentLoop:
+     ) -> AsyncGenerator[str | ChatMessage, None]:
+         with open(self.workspace / "input_request.json", "w") as f:
+             json.dump(request.model_dump(), f, ensure_ascii=False, indent=2)
+-        async with AgentEnv(self.workspace, hci_enable) as agent_env:
++        async with AgentEnv(self.workspace, hci_enable, self.config.mcp_config_file) as agent_env:
+             self.agent_env = agent_env
+             request.copy_to_workspace(self.workspace)
+             hello_message = f"DeepPresenter running in {self.workspace}, with {len(request.attachments)} attachments, prompt={request.instruction}"
+diff --git a/deeppresenter/deeppresenter/roles/Research.yaml b/deeppresenter/deeppresenter/roles/Research.yaml
+index f20801f..2a4594e 100644
+--- a/deeppresenter/deeppresenter/roles/Research.yaml
++++ b/deeppresenter/deeppresenter/roles/Research.yaml
+@@ -91,8 +91,6 @@ instruction: |
+
+ use_model: research_agent
+ include_tool_servers: all
+-exclude_tool_servers:
+-  - pptagent
+ exclude_tools:
+   - inspect_slide
+   - markdown_table_to_image
+diff --git a/deeppresenter/deeppresenter/tools/any2markdown.py b/deeppresenter/deeppresenter/tools/any2markdown.py
+index 2004f43..caebdf9 100644
+--- a/deeppresenter/deeppresenter/tools/any2markdown.py
++++ b/deeppresenter/deeppresenter/tools/any2markdown.py
+@@ -6,7 +6,9 @@ from pathlib import Path
+
+ from appcore import mcp
+ from markitdown import MarkItDown
++from pdf2image import convert_from_path
+ from PIL import Image
++from pypdf import PdfReader
+
+ from deeppresenter.utils.log import warning
+ from deeppresenter.utils.mineru_api import parse_pdf
+@@ -53,6 +55,18 @@ async def convert_to_markdown(file_path: str, output_folder: str) -> dict | str:
+                 os.remove(f)
+         with open(str(markdown_file), encoding="utf-8") as f:
+             markdown = f.read()
++    elif file_path.lower().endswith(".pdf"):
++        pages = PdfReader(file_path).pages
++        images = output_path / "images"
++        images.mkdir()
++        previews = convert_from_path(file_path, output_folder=images, fmt="jpeg",
++                                     size=1200, output_file="source-page", paths_only=True)
++        markdown = "\n\n".join(
++            f"## Source page {number + 1}\n\n{page.extract_text(extraction_mode='layout').strip()}"
++            f"\n\n![Source page {number + 1}]({preview})"
++            for number, (page, preview) in enumerate(zip(pages, previews, strict=True))
++        )
++        markdown_file.write_text(markdown, encoding="utf-8")
+     else:
+         conver_result = MarkItDown().convert_local(file_path, keep_data_uris=True)
+         markdown = parse_base64_images(
+diff --git a/deeppresenter/deeppresenter/utils/config.py b/deeppresenter/deeppresenter/utils/config.py
+index b6c917e..3e19f48 100644
+--- a/deeppresenter/deeppresenter/utils/config.py
++++ b/deeppresenter/deeppresenter/utils/config.py
+@@ -1,5 +1,6 @@
+ import asyncio
+ import json
++import os
+ import traceback
+ from itertools import product
+ from pathlib import Path
+@@ -321,4 +322,4 @@ class DeepPresenterConfig(BaseModel):
+         return getattr(self, key)
+
+
+-GLOBAL_CONFIG = DeepPresenterConfig.load_from_file()
++GLOBAL_CONFIG = DeepPresenterConfig.load_from_file(os.getenv("DEEPPRESENTER_CONFIG_FILE"))
+diff --git a/deeppresenter/deeppresenter/utils/mcp_client.py b/deeppresenter/deeppresenter/utils/mcp_client.py
+index 0f7a1af..4601d04 100644
+--- a/deeppresenter/deeppresenter/utils/mcp_client.py
++++ b/deeppresenter/deeppresenter/utils/mcp_client.py
+@@ -76,8 +76,14 @@ class MCPClient:
+                     exception("Error during exit stack close")
+                 info(f"MCP session {server_id} closed")
+
+-        asyncio.create_task(mcp_session_runner())
+-        await ready_event.wait()
++        task = asyncio.create_task(mcp_session_runner())
++        waiting = asyncio.create_task(ready_event.wait())
++        try:
++            await asyncio.wait((task, waiting), return_when=asyncio.FIRST_COMPLETED)
++            if task.done():
++                await task
++        finally:
++            waiting.cancel()
+
+     async def connect_to_server_sse(
+         self, server_id: str, url: str, header=None, exit_stack: AsyncExitStack = None
+@@ -124,11 +130,9 @@ class MCPClient:
+             info(f"Connected to server {server_id}.")
+         except TimeoutError:
+             error(f"Timeout connecting to server {server_id}")
+-            await self._close_server(server_id)
+             raise
+         except Exception as e:
+             error(f"Error connecting to server {server_id}: {e}")
+-            await self._close_server(server_id)
+             raise
+
+     async def list_tools(self, server_id: str) -> dict[str, dict]:

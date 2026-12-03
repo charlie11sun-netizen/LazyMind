@@ -1,6 +1,7 @@
 """Local artifacts, scoring work groups and resumable results."""
 
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
 import fcntl
@@ -10,6 +11,7 @@ from pathlib import Path
 import re
 import subprocess
 from tempfile import TemporaryDirectory
+from threading import Lock
 from zipfile import ZipFile
 
 from .codex import EFFORT, MODEL
@@ -99,6 +101,8 @@ def totals(usages):
 class Progress:
     def __init__(self, output, fingerprints):
         self.path = output / 'checkpoint.json'
+        self.second_codex = None
+        self.checkpoint_lock = Lock()
         self.fingerprint = {'model': MODEL, 'effort': EFFORT, 'inputs': fingerprints}
         self.data = read(self.path) if self.path.is_file() else {
             'fingerprint': self.fingerprint, 'auth': 'chatgpt', 'warmups': [], 'checks': {},
@@ -117,20 +121,34 @@ class Progress:
         save(self.path, self.data)
 
     def check(self, codex, thread, request):
+        if self.second_codex is not None:
+            print(f'{request.name} started', flush=True)
         _, answer, usage = codex.turn(thread, request.inputs, request.schema)
         if request.validate:
             request.validate(answer)
-        self.data['checks'][request.name] = {'answer': answer, 'usage': usage}
-        self.flush()
+        with self.checkpoint_lock:
+            self.data['checks'][request.name] = {'answer': answer, 'usage': usage}
+            self.flush()
         print(f"{request.name} cached={usage['cachedInputTokens']}/{usage['inputTokens']}", flush=True)
 
     def group(self, codex, name, evidence, checks):
         pending = self.pending(checks)
         if not pending:
             return
+        if self.second_codex is None or len(pending) == 1:
+            self._score_group(codex, name, evidence, pending)
+            return
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            primary = executor.submit(self._score_group, codex, name, evidence, pending[::2])
+            secondary = executor.submit(self._score_group, self.second_codex, name, evidence, pending[1::2])
+            primary.result()
+            secondary.result()
+
+    def _score_group(self, codex, name, evidence, checks):
         with codex.evidence(evidence) as (thread, warm, usage):
-            self.data['warmups'].append({'group': name, 'usage': usage})
-            self.flush()
-            for request in pending:
+            with self.checkpoint_lock:
+                self.data['warmups'].append({'group': name, 'usage': usage})
+                self.flush()
+            for request in checks:
                 with codex.branch(thread, warm) as branch:
                     self.check(codex, branch, request)

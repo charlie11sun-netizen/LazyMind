@@ -1,6 +1,8 @@
+from contextlib import contextmanager
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Barrier
 import unittest
 from unittest.mock import Mock
 
@@ -41,6 +43,36 @@ class ScoringTests(unittest.TestCase):
             self.assertEqual(reopened.data['usage']['cacheHitRate'], 0.8)
             with self.assertRaisesRegex(ValueError, 'different scoring inputs'):
                 Progress(output, {'deck': 'changed'})
+
+    def test_parallel_groups_commit_valid_checks_and_skip_completed_items(self):
+        pair = Barrier(2, timeout=5)
+        usage = {'inputTokens': 100, 'cachedInputTokens': 80, 'outputTokens': 5}
+
+        @contextmanager
+        def evidence(_inputs):
+            yield 'parent', 'warm', usage
+
+        @contextmanager
+        def branch(_thread, _warm):
+            yield 'branch'
+
+        def turn(_thread, inputs, _schema):
+            pair.wait()
+            return 'turn', inputs[0]['text'], usage
+
+        workers = [Mock(evidence=evidence, branch=branch, turn=turn) for _ in range(2)]
+        checks = [Check(str(index), [text(str(index))]) for index in range(4)]
+        with TemporaryDirectory() as directory:
+            output = Path(directory)
+            progress = Progress(output, {'deck': 'incoming'})
+            progress.second_codex = workers[1]
+            progress.group(workers[0], 'test', [text('rubric')], checks)
+            progress.group(workers[0], 'test', [text('rubric')], checks)
+            reopened = Progress(output, {'deck': 'incoming'})
+            self.assertEqual(reopened.pending(checks), [])
+            self.assertEqual([reopened.answer(check.name) for check in checks], ['0', '1', '2', '3'])
+            self.assertEqual(reopened.data['usage']['inputTokens'], 400)
+            self.assertEqual(len(reopened.data['warmups']), 2)
 
     def test_quiz_prompt_excludes_answer_key(self):
         questions = [{'id': 1, 'type': 'Concept', 'question': 'First question?', 'options': ['A. One', 'B. Two'],
