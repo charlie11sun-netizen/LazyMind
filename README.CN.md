@@ -351,6 +351,8 @@ LazyMind/
 
 ## 开发与测试
 
+使用 Codex 登录会话在 PresentBench 和 SlidesGen-Bench 上生成演示文稿，见 [PPT 评测示例](examples/ppt_benchmarks/README.md)。
+
 ```bash
 make lint              # Python + Go + 文档等静态检查
 make lint-only-diff    # 只检查变更文件
