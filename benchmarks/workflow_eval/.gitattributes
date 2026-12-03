@@ -1,0 +1,2 @@
+# The dataset exporter emits LF on every platform.
+handoff_pack/dataset/** text eol=lf

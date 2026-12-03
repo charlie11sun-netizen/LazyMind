@@ -1,0 +1,5 @@
+[
+  {"key": "[Chen2025]", "title": "LangGraph: Stateful Cyclic Graphs for LLM Agents", "year": 2025, "finding": "Uses checkpoint replay at graph superstep boundaries but lacks artifact-level dependency invalidation."},
+  {"key": "[Patel2026]", "title": "GuardAgent: Post-Hoc Policy Checking in Tool-Use Loops", "year": 2026, "finding": "Validates individual tool calls but does not maintain multi-stage DAG provenance."},
+  {"key": "[Zhang2026]", "title": "Provenance-Aware Incremental Re-execution for Pipelines", "year": 2026, "finding": "Demonstrates 41% compute savings via lineage-scoped invalidation on DAG workflows."}
+]

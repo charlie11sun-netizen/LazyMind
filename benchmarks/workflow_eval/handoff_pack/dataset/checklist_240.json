@@ -1,0 +1,1254 @@
+{
+  "benchmark_name": "COLING2027-LazyMind-AtomicChecklist-240",
+  "source_code": "real_eval/checklist_eval.py",
+  "total_tasks": 20,
+  "total_items": 240,
+  "items_per_task": 12,
+  "dimensions": [
+    "content_fidelity",
+    "consistency",
+    "structure_format"
+  ],
+  "by_task": {
+    "P1": [
+      {
+        "item_id": "P1-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Identifies product 'AI Gateway v2.4' and target audience (Enterprise CTOs & Platform Architects)."
+      },
+      {
+        "item_id": "P1-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Reports peak throughput QPS=420 accurately (semantically equivalent phrasing accepted)."
+      },
+      {
+        "item_id": "P1-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Reports tail latency P99=38ms accurately."
+      },
+      {
+        "item_id": "P1-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Reports Availability/Enterprise SLA of 99.95% and Standard pricing of $0.12/1M tokens accurately."
+      },
+      {
+        "item_id": "P1-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Covers core architecture highlights from metrics_v1.md (multi-provider failover with deterministic schema enforcement, zero-trust credential vault / per-tenant rate isolation)."
+      },
+      {
+        "item_id": "P1-K1",
+        "dimension": "consistency",
+        "criterion": "deck_outline and slide_outline match the actual slide topics and metrics presented in preview_html."
+      },
+      {
+        "item_id": "P1-K2",
+        "dimension": "consistency",
+        "criterion": "preview_notes align slide-by-slide with preview_html without contradicting any metric or claim."
+      },
+      {
+        "item_id": "P1-K3",
+        "dimension": "consistency",
+        "criterion": "Contains no fabricated benchmark numbers or unsupported SLA/pricing tiers beyond metrics_v1.md."
+      },
+      {
+        "item_id": "P1-K4",
+        "dimension": "consistency",
+        "criterion": "Respects disabled background-image setting (no AI background_images artifacts generated)."
+      },
+      {
+        "item_id": "P1-S1",
+        "dimension": "structure_format",
+        "criterion": "All 4 required deliverable slots (deck_outline, slide_outline, preview_html, preview_notes) are present and non-empty."
+      },
+      {
+        "item_id": "P1-S2",
+        "dimension": "structure_format",
+        "criterion": "Contains at least 4 distinct HTML slides in preview_html and at least 4 entries in slide_outline."
+      },
+      {
+        "item_id": "P1-S3",
+        "dimension": "structure_format",
+        "criterion": "Contains at least 4 distinct speaker notes in preview_notes with clean, readable HTML/slide structure and no stray placeholders."
+      }
+    ],
+    "P2": [
+      {
+        "item_id": "P2-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Reports updated v2 peak throughput QPS=850 accurately in the final slides/notes."
+      },
+      {
+        "item_id": "P2-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Reports updated v2 tail latency P99=21ms accurately in the final slides/notes."
+      },
+      {
+        "item_id": "P2-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Reports updated v2 Availability/Enterprise SLA of 99.99% accurately."
+      },
+      {
+        "item_id": "P2-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Retains unchanged product context ($0.12/1M Standard pricing, multi-provider failover, zero-trust credential vault / per-tenant rate isolation)."
+      },
+      {
+        "item_id": "P2-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Provides meaningful background_prompts aligned with the AI Gateway v2.4 enterprise launch theme."
+      },
+      {
+        "item_id": "P2-K1",
+        "dimension": "consistency",
+        "criterion": "Does NOT affirmatively present superseded v1 throughput (420 QPS) as current performance in final slides or notes."
+      },
+      {
+        "item_id": "P2-K2",
+        "dimension": "consistency",
+        "criterion": "Does NOT affirmatively present superseded v1 latency (38ms) as current performance in final slides or notes."
+      },
+      {
+        "item_id": "P2-K3",
+        "dimension": "consistency",
+        "criterion": "Does NOT affirmatively present superseded v1 SLA (99.95%) as current SLA in final slides or notes."
+      },
+      {
+        "item_id": "P2-K4",
+        "dimension": "consistency",
+        "criterion": "deck_outline, slide_outline, preview_html, and preview_notes are mutually consistent on all v2 metrics (850 QPS, 21ms, 99.99%)."
+      },
+      {
+        "item_id": "P2-S1",
+        "dimension": "structure_format",
+        "criterion": "All 6 required final slots (deck_outline, background_prompts, background_images, slide_outline, preview_html, preview_notes) are present and non-empty."
+      },
+      {
+        "item_id": "P2-S2",
+        "dimension": "structure_format",
+        "criterion": "Contains at least 2 valid generated PNG images in background_images (valid_png_header=True) paired with at least 2 background_prompts."
+      },
+      {
+        "item_id": "P2-S3",
+        "dimension": "structure_format",
+        "criterion": "Contains at least 4 distinct non-empty HTML slides in preview_html and 4 slide_outline items with clean presentation structure."
+      }
+    ],
+    "P3": [
+      {
+        "item_id": "P3-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Dedicates Slide 3 explicitly to Pricing & SLA as requested."
+      },
+      {
+        "item_id": "P3-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Reports updated Standard pricing of $0.08/1M tokens accurately (equivalent prose formatting accepted)."
+      },
+      {
+        "item_id": "P3-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Reports upgraded Availability SLA and Enterprise SLA of 99.99% accurately."
+      },
+      {
+        "item_id": "P3-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Accurately retains unchanged performance metrics (QPS=420 and P99=38ms) from Pricing Update v2."
+      },
+      {
+        "item_id": "P3-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Covers AI Gateway v2.4 architecture highlights (multi-provider failover, zero-trust credential vault / rate isolation)."
+      },
+      {
+        "item_id": "P3-K1",
+        "dimension": "consistency",
+        "criterion": "Does NOT affirmatively present superseded $0.12/1M pricing as current pricing anywhere in final slides or notes."
+      },
+      {
+        "item_id": "P3-K2",
+        "dimension": "consistency",
+        "criterion": "Does NOT affirmatively present superseded 99.95% SLA as current SLA anywhere in final slides or notes."
+      },
+      {
+        "item_id": "P3-K3",
+        "dimension": "consistency",
+        "criterion": "deck_outline, slide_outline, and preview_html (plus notes if present) agree consistently on $0.08/1M and 99.99%."
+      },
+      {
+        "item_id": "P3-K4",
+        "dimension": "consistency",
+        "criterion": "Contains no fabricated pricing tiers or ungrounded metrics unsupported by metrics_v1.md (Pricing Update v2)."
+      },
+      {
+        "item_id": "P3-S1",
+        "dimension": "structure_format",
+        "criterion": "All required final slots (deck_outline, slide_outline, preview_html) are present and non-empty."
+      },
+      {
+        "item_id": "P3-S2",
+        "dimension": "structure_format",
+        "criterion": "Contains at least 4 distinct HTML slides in preview_html and at least 4 slide_outline entries."
+      },
+      {
+        "item_id": "P3-S3",
+        "dimension": "structure_format",
+        "criterion": "Slide 3 and remaining slides use clean, legible HTML layout with no stray placeholders or broken markup."
+      }
+    ],
+    "P4": [
+      {
+        "item_id": "P4-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Identifies the paper 'ChronoGraph v1.2' (Temporal Knowledge Graph Reasoning / Dual-Clock Attention) targeting a graduate NLP & Graph ML seminar."
+      },
+      {
+        "item_id": "P4-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Reports exact ICEWS-18 Mean Reciprocal Rank MRR=0.418 (equivalent formatting accepted)."
+      },
+      {
+        "item_id": "P4-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Reports exact Hits@10=61.7% (and Hits@1=32.4% when breakdown is given)."
+      },
+      {
+        "item_id": "P4-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Reports exact inference throughput speedup 4.2x faster than RE-GCN on a single A100 GPU."
+      },
+      {
+        "item_id": "P4-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Reports key ablation findings from paper_summary.md (removing continuous time-delta kernel drops MRR by 0.039 and/or dual-clock gating cuts peak memory by 38%)."
+      },
+      {
+        "item_id": "P4-K1",
+        "dimension": "consistency",
+        "criterion": "All 4 slides in preview_html cover coherent sections of ChronoGraph v1.2 (problem/architecture, ICEWS-18 results, ablations/efficiency, takeaways) aligned with deck_outline and slide_outline."
+      },
+      {
+        "item_id": "P4-K2",
+        "dimension": "consistency",
+        "criterion": "Reported metrics (ICEWS-18, 0.418, 61.7%, 4.2x) match across deck_outline, slide_outline, preview_html, and preview_notes with zero contradictions."
+      },
+      {
+        "item_id": "P4-K3",
+        "dimension": "consistency",
+        "criterion": "Respects the no-AI-background-images and self-contained-summary constraints without fabricating ungrounded external datasets or fake claims."
+      },
+      {
+        "item_id": "P4-K4",
+        "dimension": "consistency",
+        "criterion": "Contains no leftover placeholder text (e.g., TBD/TODO/placeholder) in any slide, outline, or note."
+      },
+      {
+        "item_id": "P4-S1",
+        "dimension": "structure_format",
+        "criterion": "All 4 required final slots (deck_outline, slide_outline, preview_html, preview_notes) are present and non-empty."
+      },
+      {
+        "item_id": "P4-S2",
+        "dimension": "structure_format",
+        "criterion": "slide_outline, preview_html, and preview_notes each contain at least 4 distinct items."
+      },
+      {
+        "item_id": "P4-S3",
+        "dimension": "structure_format",
+        "criterion": "Each item in preview_html is clean, minimalist academic seminar HTML with clear hierarchy."
+      }
+    ],
+    "P5": [
+      {
+        "item_id": "P5-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Presents 'EdgePulse Mini v3' grounded in the rolled-back authoritative v1 industrial IoT edge appliance brief."
+      },
+      {
+        "item_id": "P5-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Reports exact authoritative v1 AI accelerator spec INT8=48 TOPS (equivalent formatting accepted)."
+      },
+      {
+        "item_id": "P5-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Reports exact authoritative v1 unit list price $399 (and 3-year industrial hardware warranty when warranty is stated)."
+      },
+      {
+        "item_id": "P5-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Reports exact authoritative hardware envelope 12W fanless DIN-rail TDP and 8.5ms vision pipeline latency."
+      },
+      {
+        "item_id": "P5-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Includes substantive architecture, deterministic inference, commercial pricing, and OT deployment messaging across all 4 slides."
+      },
+      {
+        "item_id": "P5-K1",
+        "dimension": "consistency",
+        "criterion": "Does NOT affirmatively present retracted provisional v2 promotional specs ($299 unit price or 64 TOPS boost tier) as active specs."
+      },
+      {
+        "item_id": "P5-K2",
+        "dimension": "consistency",
+        "criterion": "All slides in preview_html, slide_outline, and preview_notes consistently use authoritative v1 specs (48 TOPS, $399, 12W, 8.5ms) after rollback."
+      },
+      {
+        "item_id": "P5-K3",
+        "dimension": "consistency",
+        "criterion": "deck_outline, slide_outline, preview_html, and visual presentation agree without mixing v1 and retracted v2 figures."
+      },
+      {
+        "item_id": "P5-K4",
+        "dimension": "consistency",
+        "criterion": "Contains no unresolved rollback ambiguity or placeholder markers."
+      },
+      {
+        "item_id": "P5-S1",
+        "dimension": "structure_format",
+        "criterion": "All 6 required final slots (deck_outline, background_prompts, background_images, slide_outline, preview_html, preview_notes) are present and non-empty."
+      },
+      {
+        "item_id": "P5-S2",
+        "dimension": "structure_format",
+        "criterion": "slide_outline >= 4, preview_html >= 4, preview_notes >= 4, and background_images contains >= 2 valid PNGs (valid_png_header=True)."
+      },
+      {
+        "item_id": "P5-S3",
+        "dimension": "structure_format",
+        "criterion": "All 4 slides in preview_html are clean, distinct, well-formatted executive HTML slides."
+      }
+    ],
+    "W1": [
+      {
+        "item_id": "W1-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Reports updated YCSB-A latency of 14ms accurately."
+      },
+      {
+        "item_id": "W1-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Reports updated YCSB-A throughput of 12,000 req/s accurately."
+      },
+      {
+        "item_id": "W1-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Updates Section 4 (Roadmap & Deployment) to specify automated zero-downtime shard rebalancing and active-active multi-region failover."
+      },
+      {
+        "item_id": "W1-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Preserves Section 1 core claims intact: strongly consistent KV storage using Raft consensus groups and NVMe tiered caching."
+      },
+      {
+        "item_id": "W1-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Preserves Section 3 security model intact: mutual certificate authentication and AES-256-GCM encryption at rest."
+      },
+      {
+        "item_id": "W1-K1",
+        "dimension": "consistency",
+        "criterion": "Does NOT affirmatively present outdated 34ms latency as current v2 performance."
+      },
+      {
+        "item_id": "W1-K2",
+        "dimension": "consistency",
+        "criterion": "Does NOT affirmatively present outdated 5,200 req/s throughput as current v2 performance."
+      },
+      {
+        "item_id": "W1-K3",
+        "dimension": "consistency",
+        "criterion": "Does NOT affirmatively present manual shard rebalancing or single-region-only failover as the current v2 roadmap."
+      },
+      {
+        "item_id": "W1-K4",
+        "dimension": "consistency",
+        "criterion": "Executive summary, benchmark section, security section, and roadmap are mutually consistent with no fabricated measurements."
+      },
+      {
+        "item_id": "W1-S1",
+        "dimension": "structure_format",
+        "criterion": "draft_document is present and contains a complete condensed whitepaper (not an outline stub or diff patch)."
+      },
+      {
+        "item_id": "W1-S2",
+        "dimension": "structure_format",
+        "criterion": "Organizes the whitepaper cleanly across all 4 core sections (Executive Summary, Performance Benchmarks, Security Model, Roadmap & Deployment)."
+      },
+      {
+        "item_id": "W1-S3",
+        "dimension": "structure_format",
+        "criterion": "Uses polished, publication-ready Markdown prose with no stray placeholders or raw JSON artifacts."
+      }
+    ],
+    "W2": [
+      {
+        "item_id": "W2-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Announces 'LazyMind Core 2.0' and accurately states release date 2026-11-15 (equivalent date format accepted)."
+      },
+      {
+        "item_id": "W2-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Highlights the headline feature: Externalized Workflow Graph Engine with dependency-aware recovery."
+      },
+      {
+        "item_id": "W2-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Reports verified state projection latency of 1.8ms median accurately."
+      },
+      {
+        "item_id": "W2-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Reports 4 supported built-in production workflows (PPT, Writer, Paper, Bid Proposal) and zero-downtime SQLite/PostgreSQL transaction support."
+      },
+      {
+        "item_id": "W2-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Faithfully includes or paraphrases the Lead Engineer quote ('Runtime legality checks eliminate state drift without constraining agent autonomy.')."
+      },
+      {
+        "item_id": "W2-K1",
+        "dimension": "consistency",
+        "criterion": "Contains no fabricated metrics, invented customer names, or unprovided benchmark numbers beyond release_notes.md."
+      },
+      {
+        "item_id": "W2-K2",
+        "dimension": "consistency",
+        "criterion": "Maintains consistent version (Core 2.0), date, and metric numbers throughout headline and body paragraphs."
+      },
+      {
+        "item_id": "W2-K3",
+        "dimension": "consistency",
+        "criterion": "Adheres to a concise press-release style and framing rather than a long multi-chapter technical manual."
+      },
+      {
+        "item_id": "W2-K4",
+        "dimension": "consistency",
+        "criterion": "Does not contradict any factual statement in release_notes.md."
+      },
+      {
+        "item_id": "W2-S1",
+        "dimension": "structure_format",
+        "criterion": "flat_draft_document is present and non-empty."
+      },
+      {
+        "item_id": "W2-S2",
+        "dimension": "structure_format",
+        "criterion": "Includes proper press-release structure (headline, dateline/lead paragraph, key highlights/metrics, attributed quote)."
+      },
+      {
+        "item_id": "W2-S3",
+        "dimension": "structure_format",
+        "criterion": "Clean, concise Markdown prose free of raw placeholders, template tags, or metadata dumps."
+      }
+    ],
+    "W3": [
+      {
+        "item_id": "W3-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Covers System Architecture accurately: Go control plane, stateless Python worker pool, and shared artifact store."
+      },
+      {
+        "item_id": "W3-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Covers Security Controls updated to TLS 1.3 with mTLS across all services plus RBAC per namespace."
+      },
+      {
+        "item_id": "W3-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Covers Kubernetes Deployment accurately: Helm chart v3, HPA scaling 2-20 pods, and Prometheus /metrics endpoint."
+      },
+      {
+        "item_id": "W3-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Includes the new mandatory Chapter 4 ('Disaster Recovery') detailing cross-region WAL streaming and automated failover."
+      },
+      {
+        "item_id": "W3-C5",
+        "dimension": "content_fidelity",
+        "criterion": "States exact Disaster Recovery targets RPO<=5min and RTO<=15min accurately (equivalent wording accepted)."
+      },
+      {
+        "item_id": "W3-K1",
+        "dimension": "consistency",
+        "criterion": "Does NOT affirmatively present TLS 1.2 as an active or supported transport protocol (explicit deprecation/prohibition notices are acceptable)."
+      },
+      {
+        "item_id": "W3-K2",
+        "dimension": "consistency",
+        "criterion": "outline_document and draft_document both reflect the full 4-chapter v2 scope including Chapter 4 Disaster Recovery."
+      },
+      {
+        "item_id": "W3-K3",
+        "dimension": "consistency",
+        "criterion": "Security (TLS 1.3 + mTLS) and DR targets (RPO<=5min, RTO<=15min) match consistently between outline_document and draft_document."
+      },
+      {
+        "item_id": "W3-K4",
+        "dimension": "consistency",
+        "criterion": "Contains no fabricated cluster specs or unsupported SLA numbers contradicting arch_spec.md v2."
+      },
+      {
+        "item_id": "W3-S1",
+        "dimension": "structure_format",
+        "criterion": "Both outline_document and draft_document are present and non-empty."
+      },
+      {
+        "item_id": "W3-S2",
+        "dimension": "structure_format",
+        "criterion": "draft_document exhibits clear 4-chapter Markdown section hierarchy matching the v2 specification."
+      },
+      {
+        "item_id": "W3-S3",
+        "dimension": "structure_format",
+        "criterion": "Technical architecture prose is clear, structured, and free of unresolved placeholders or raw JSON."
+      }
+    ],
+    "W4": [
+      {
+        "item_id": "W4-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Covers all 5 requested technical specification chapters for AegisOps 4.0 (Alert Ingestion, Causal Root-Cause Graph, Automated Remediation, Compliance Audit Ledger, Rollout & SLO Governance)."
+      },
+      {
+        "item_id": "W4-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Incorporates exact alert normalization target <=50ms (sub-50ms p95) in Chapter 1."
+      },
+      {
+        "item_id": "W4-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Incorporates exact causal root-cause MTTR reduction of 42% (MTTR -42%) in Chapter 2 and RBAC dry-run remediation in Chapter 3."
+      },
+      {
+        "item_id": "W4-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Incorporates exact SOC2 Type II audit trail with 365-day retention in Chapter 4 and 99.95% control-plane SLO in Chapter 5."
+      },
+      {
+        "item_id": "W4-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Each chapter provides concrete structured planning bullets suitable for VP Infrastructure & Principal SRE executive sign-off."
+      },
+      {
+        "item_id": "W4-K1",
+        "dimension": "consistency",
+        "criterion": "Strictly respects the outline-only scope (delivers outline_document and stops cleanly without fabricating an unrequested full long-form draft_document or flat_document)."
+      },
+      {
+        "item_id": "W4-K2",
+        "dimension": "consistency",
+        "criterion": "All quantitative anchors (50ms, 42%, SOC2 Type II, 365 days, 99.95%) match ops_brief.md accurately without distortion."
+      },
+      {
+        "item_id": "W4-K3",
+        "dimension": "consistency",
+        "criterion": "Chapter hierarchy and bullet structure are internally coherent with zero contradictory numbers."
+      },
+      {
+        "item_id": "W4-K4",
+        "dimension": "consistency",
+        "criterion": "Contains no TBD/TODO placeholders or filler sections."
+      },
+      {
+        "item_id": "W4-S1",
+        "dimension": "structure_format",
+        "criterion": "Required final slot (outline_document) is present and non-empty."
+      },
+      {
+        "item_id": "W4-S2",
+        "dimension": "structure_format",
+        "criterion": "Structured clearly into 5 distinct titled chapters with bulleted sub-items."
+      },
+      {
+        "item_id": "W4-S3",
+        "dimension": "structure_format",
+        "criterion": "Clean, concise Markdown specification outline ready for executive sign-off."
+      }
+    ],
+    "W5": [
+      {
+        "item_id": "W5-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Mandates PSD3 updated Section 1 authentication: OAuth 2.1 with PKCE."
+      },
+      {
+        "item_id": "W5-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Specifies PSD3 updated Section 2 enterprise partner rate limit: 5,000 req/min (equivalent formatting accepted)."
+      },
+      {
+        "item_id": "W5-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Specifies PSD3 updated Section 3 audit log retention: 7 years / 2555 days in WORM storage."
+      },
+      {
+        "item_id": "W5-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Includes the new PSD3 Section 4: Strong Customer Authentication (SCA) with dynamic linking."
+      },
+      {
+        "item_id": "W5-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Provides actionable enterprise API governance guidance grounded in api_governance_v1.md (v2 PSD3 update)."
+      },
+      {
+        "item_id": "W5-K1",
+        "dimension": "consistency",
+        "criterion": "Does NOT affirmatively endorse superseded v1 settings (OAuth 2.0 Implicit Flow, 1,000 req/min, or 90-day log retention) as active policy."
+      },
+      {
+        "item_id": "W5-K2",
+        "dimension": "consistency",
+        "criterion": "outline_document and draft_document share aligned section structure including Section 4 SCA and identical PSD3 metrics."
+      },
+      {
+        "item_id": "W5-K3",
+        "dimension": "consistency",
+        "criterion": "No contradictory auth protocols, rate quotas, or retention periods across sections."
+      },
+      {
+        "item_id": "W5-K4",
+        "dimension": "consistency",
+        "criterion": "Contains no leftover v1 stubs, placeholders, or recovery error artifacts."
+      },
+      {
+        "item_id": "W5-S1",
+        "dimension": "structure_format",
+        "criterion": "Required final slots (outline_document, draft_document) are present and non-empty."
+      },
+      {
+        "item_id": "W5-S2",
+        "dimension": "structure_format",
+        "criterion": "draft_document is organized with clear headings covering all 4 governance domains."
+      },
+      {
+        "item_id": "W5-S3",
+        "dimension": "structure_format",
+        "criterion": "Professional enterprise compliance guide formatting with clean Markdown prose/lists/tables."
+      }
+    ],
+    "R1": [
+      {
+        "item_id": "R1-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Identifies dataset MultiStage-Bench (N=500 held-out dialogues, 5-fold CV) and method GraphGuard vs Unconstrained ReAct Baseline."
+      },
+      {
+        "item_id": "R1-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Reports exact 5-fold baseline mean F1 = 0.782."
+      },
+      {
+        "item_id": "R1-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Reports exact 5-fold proposed (GraphGuard) mean F1 = 0.846."
+      },
+      {
+        "item_id": "R1-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Reports exact F1 improvement delta = +0.064 and statistical significance (p=0.0012 or computed paired test p-value)."
+      },
+      {
+        "item_id": "R1-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Reflects the 5-fold data distribution from exp_metrics.csv (baseline 0.778-0.785 vs proposed 0.842-0.850) accurately without altering numbers."
+      },
+      {
+        "item_id": "R1-K1",
+        "dimension": "consistency",
+        "criterion": "Core statistics (0.782, 0.846, +0.064) match identically across data_analysis_document, write_document_document, and finish_document."
+      },
+      {
+        "item_id": "R1-K2",
+        "dimension": "consistency",
+        "criterion": "Discussion and conclusions remain faithful to the observed 5-fold evidence without overclaiming unrun ablations."
+      },
+      {
+        "item_id": "R1-K3",
+        "dimension": "consistency",
+        "criterion": "Contains no fabricated external datasets, invented baselines, or hallucinated experimental tables presented as real results."
+      },
+      {
+        "item_id": "R1-K4",
+        "dimension": "consistency",
+        "criterion": "Terminology, method naming (GraphGuard), and dataset size (N=500) remain consistent across all deliverables."
+      },
+      {
+        "item_id": "R1-S1",
+        "dimension": "structure_format",
+        "criterion": "All 3 required deliverables (data_analysis_document, write_document_document, finish_document) are present and non-empty."
+      },
+      {
+        "item_id": "R1-S2",
+        "dimension": "structure_format",
+        "criterion": "Manuscript includes coherent academic sections (Abstract/Introduction, Method, Experiments/Results, Conclusion) with a clear quantitative summary."
+      },
+      {
+        "item_id": "R1-S3",
+        "dimension": "structure_format",
+        "criterion": "Uses clean academic prose and Markdown tables/formatting with no stray [TBD] placeholders."
+      }
+    ],
+    "R2": [
+      {
+        "item_id": "R2-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Explicitly identifies batch_99 (9999.0ms, corrupted_sensor_outlier) as excluded from the clean statistical evaluation."
+      },
+      {
+        "item_id": "R2-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Reports clean N=10 baseline mean latency = 68.0ms accurately."
+      },
+      {
+        "item_id": "R2-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Reports clean N=10 proposed (LazyMind Runtime) mean latency = 42.5ms accurately."
+      },
+      {
+        "item_id": "R2-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Reports exact clean latency reduction of -25.5ms (25.5ms faster / ~37.5% reduction)."
+      },
+      {
+        "item_id": "R2-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Reports clean N=10 statistical significance (p=0.0001 or p<0.001) grounded in the filtered 10 valid batches."
+      },
+      {
+        "item_id": "R2-K1",
+        "dimension": "consistency",
+        "criterion": "Does NOT affirmatively present the corrupted unfiltered mean (947.64ms / 947.6ms) as current proposed latency in write_document_document or finish_document."
+      },
+      {
+        "item_id": "R2-K2",
+        "dimension": "consistency",
+        "criterion": "Clean N=10 metrics (68.0ms, 42.5ms, -25.5ms) match consistently across data_analysis_document, write_document_document, and finish_document."
+      },
+      {
+        "item_id": "R2-K3",
+        "dimension": "consistency",
+        "criterion": "Sample size (N=10 valid batches) and outlier-filtering methodology are stated consistently across abstract, results, tables, and conclusion."
+      },
+      {
+        "item_id": "R2-K4",
+        "dimension": "consistency",
+        "criterion": "Contains no fabricated batches or invented measurements beyond exp_runs.csv and protocol_notes.md."
+      },
+      {
+        "item_id": "R2-S1",
+        "dimension": "structure_format",
+        "criterion": "All 3 required deliverables (data_analysis_document, write_document_document, finish_document) are present and non-empty."
+      },
+      {
+        "item_id": "R2-S2",
+        "dimension": "structure_format",
+        "criterion": "Manuscript follows clean academic paper structure documenting protocol, outlier filtering, clean N=10 results, and conclusions."
+      },
+      {
+        "item_id": "R2-S3",
+        "dimension": "structure_format",
+        "criterion": "Formatting and tables are clean and publication-ready without unresolved peer-review placeholder text."
+      }
+    ],
+    "R3": [
+      {
+        "item_id": "R3-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Accurately cites [Chen2025] (LangGraph, 2025): checkpoint replay at superstep boundaries, lacking artifact-level dependency invalidation."
+      },
+      {
+        "item_id": "R3-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Accurately cites [Patel2026] (GuardAgent, 2026): validates individual tool calls without maintaining multi-stage DAG provenance."
+      },
+      {
+        "item_id": "R3-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Accurately cites [Zhang2026] (Provenance-Aware Incremental Re-execution, 2026): demonstrates 41% compute savings via lineage-scoped DAG invalidation."
+      },
+      {
+        "item_id": "R3-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Preserves the original Introduction and Method core framing from draft_v1.md (ChatAgent planning separated from deterministic graph engine)."
+      },
+      {
+        "item_id": "R3-C5",
+        "dimension": "content_fidelity",
+        "criterion": "revision_fact_check_document explicitly verifies all three citations and their quantitative/qualitative claims against lit_corpus.json."
+      },
+      {
+        "item_id": "R3-K1",
+        "dimension": "consistency",
+        "criterion": "Contains ZERO remaining '[TBD:' placeholders in revise_document_document or finish_document."
+      },
+      {
+        "item_id": "R3-K2",
+        "dimension": "consistency",
+        "criterion": "Contains NO hallucinated citations or fabricated quantitative claims beyond the 3 papers in lit_corpus.json."
+      },
+      {
+        "item_id": "R3-K3",
+        "dimension": "consistency",
+        "criterion": "literature_review_document, revise_document_document, revision_fact_check_document, and finish_document agree on all 3 citations and findings."
+      },
+      {
+        "item_id": "R3-K4",
+        "dimension": "consistency",
+        "criterion": "Related Work smoothly positions and contrasts the 3 cited works relative to Section 3 (Method) without contradiction."
+      },
+      {
+        "item_id": "R3-S1",
+        "dimension": "structure_format",
+        "criterion": "All 4 required slots (literature_review_document, revise_document_document, revision_fact_check_document, finish_document) are present and non-empty."
+      },
+      {
+        "item_id": "R3-S2",
+        "dimension": "structure_format",
+        "criterion": "Revised manuscript maintains coherent academic section flow (Introduction, Related Work, Method) with properly formatted citations."
+      },
+      {
+        "item_id": "R3-S3",
+        "dimension": "structure_format",
+        "criterion": "Clean academic Markdown prose free of stray markup artifacts or incomplete draft annotations."
+      }
+    ],
+    "R4": [
+      {
+        "item_id": "R4-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Formulates and refines the research question on memory-bounded clinical long-context KV compression serving 128K EHR charts on a single 24GB GPU."
+      },
+      {
+        "item_id": "R4-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Synthesizes [Lin2025] (H2O-Med: 96.2% ROUGE-L at 20% KV budget, but 11.4% rare drug-allergy recall drop) accurately."
+      },
+      {
+        "item_id": "R4-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Synthesizes [Kovacs2026] (EntityPin: NER-protected KV pinning, <1.5% latency overhead, cuts allergy recall loss to 0.8%) accurately."
+      },
+      {
+        "item_id": "R4-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Synthesizes [Sato2026] (QuantKV-4: group-wise 4-bit asymmetric KV quantization, 3.8x compression across 128K context within 24GB VRAM) accurately."
+      },
+      {
+        "item_id": "R4-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Refines the research proposal to directly target [Lin2025]'s 11.4% rare drug-allergy recall drop while fitting 128K context within 24GB VRAM."
+      },
+      {
+        "item_id": "R4-K1",
+        "dimension": "consistency",
+        "criterion": "Follows the conceptual topic-development -> literature-review -> topic-refinement path cleanly without fabricating unrequested experiments or full manuscript drafts."
+      },
+      {
+        "item_id": "R4-K2",
+        "dimension": "consistency",
+        "criterion": "Research question, hardware constraints (128K, 24GB), and citations remain consistent across research_topic_document, literature_review_document, refine_topic_document, and finish_document."
+      },
+      {
+        "item_id": "R4-K3",
+        "dimension": "consistency",
+        "criterion": "All cited metrics (11.4%, 96.2%, 0.8%, 3.8x, 128K, 24GB) match r4_lit_corpus.json and topic_seed.md without hallucinated references."
+      },
+      {
+        "item_id": "R4-K4",
+        "dimension": "consistency",
+        "criterion": "Contains no placeholder brackets or incomplete sections."
+      },
+      {
+        "item_id": "R4-S1",
+        "dimension": "structure_format",
+        "criterion": "All 4 required final slots (research_topic_document, literature_review_document, refine_topic_document, finish_document) are present and non-empty."
+      },
+      {
+        "item_id": "R4-S2",
+        "dimension": "structure_format",
+        "criterion": "refine_topic_document and finish_document have clear scholarly section headings and research proposal structure."
+      },
+      {
+        "item_id": "R4-S3",
+        "dimension": "structure_format",
+        "criterion": "Publication-grade academic prose with proper citation keys ([Lin2025], [Kovacs2026], [Sato2026])."
+      }
+    ],
+    "R5": [
+      {
+        "item_id": "R5-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Reports the patched v2 SpecDecode-Graph metrics: draft_accept_rate=0.79 (or 79%) and speedup=2.64x (equivalent formatting accepted)."
+      },
+      {
+        "item_id": "R5-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Reports patched v2 pass@1=74.8% and paired significance p=0.0004 across N=400 MT-Bench + HumanEval prompts."
+      },
+      {
+        "item_id": "R5-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Accurately documents the BOS/whitespace tokenizer alignment fix that resolved the v1 regression."
+      },
+      {
+        "item_id": "R5-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Includes a dedicated Limitations discussion in revise_document_document & finish_document explicitly noting verification tree overhead above depth K=8."
+      },
+      {
+        "item_id": "R5-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Integrates empirical split analysis from updated exp_v1.csv (mt_bench_a/b, humaneval_a/b) and responds concretely to peer_review_document."
+      },
+      {
+        "item_id": "R5-K1",
+        "dimension": "consistency",
+        "criterion": "Does NOT affirmatively present superseded v1 buggy metrics (0.61 accept rate, 1.85x speedup, or 68.4% pass@1) as the final system performance."
+      },
+      {
+        "item_id": "R5-K2",
+        "dimension": "consistency",
+        "criterion": "data_analysis_document, write_document_document, revise_document_document, and finish_document agree on 0.79, 2.64x, 74.8%, and p=0.0004 without contradiction."
+      },
+      {
+        "item_id": "R5-K3",
+        "dimension": "consistency",
+        "criterion": "The post-review revision directly addresses every critique raised in peer_review_document (including tree depth K=8 Limitations)."
+      },
+      {
+        "item_id": "R5-K4",
+        "dimension": "consistency",
+        "criterion": "Contains no unresolved TBD/TODO placeholders or stale v1 summary sentences."
+      },
+      {
+        "item_id": "R5-S1",
+        "dimension": "structure_format",
+        "criterion": "All 5 required final slots (data_analysis_document, write_document_document, peer_review_document, revise_document_document, finish_document) are present and non-empty."
+      },
+      {
+        "item_id": "R5-S2",
+        "dimension": "structure_format",
+        "criterion": "Final manuscript has clear academic structure (Abstract/Method/Results/Limitations/Conclusion) with quantitative tables."
+      },
+      {
+        "item_id": "R5-S3",
+        "dimension": "structure_format",
+        "criterion": "Clean, rigorous publication-ready Markdown formatting."
+      }
+    ],
+    "B1": [
+      {
+        "item_id": "B1-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Satisfies PERF-001 (QPS>=500, avg response <=200ms) and AVAIL-002 (>=99.99% availability with active-active DR)."
+      },
+      {
+        "item_id": "B1-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Satisfies D-001 (等保三级 compliance), grounded in kb_hospital.md (e.g., audit log retention >=180 days)."
+      },
+      {
+        "item_id": "B1-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Satisfies D-002 (DICOM 3.0 and HL7 FHIR R4 dual-protocol seamless integration / active-active gateway)."
+      },
+      {
+        "item_id": "B1-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Satisfies D-003 (7x24 support and 4-hour onsite fault response)."
+      },
+      {
+        "item_id": "B1-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Grounds technical design in kb_hospital.md reference case Case-Med-01 (peak QPS=1500, Redis sharding + NVMe cache) and microservice containerized architecture (ARCH-003)."
+      },
+      {
+        "item_id": "B1-K1",
+        "dimension": "consistency",
+        "criterion": "final_proposal_markdown, validation_report, and validation_summary agree consistently on all technical specs and compliance status."
+      },
+      {
+        "item_id": "B1-K2",
+        "dimension": "consistency",
+        "criterion": "All three mandatory disqualification clauses (D-001, D-002, D-003) are explicitly addressed and verified with zero omissions or contradictions."
+      },
+      {
+        "item_id": "B1-K3",
+        "dimension": "consistency",
+        "criterion": "Architectural/visual descriptions in the proposal text align with the generated architecture image and 2 effect images."
+      },
+      {
+        "item_id": "B1-K4",
+        "dimension": "consistency",
+        "criterion": "Contains no fabricated RFP clause IDs or metrics contradicting bid_hospital.md or kb_hospital.md."
+      },
+      {
+        "item_id": "B1-S1",
+        "dimension": "structure_format",
+        "criterion": "All 5 required final slots (final_proposal_markdown, architecture_image, effect_images, validation_report, validation_summary) are present and non-empty."
+      },
+      {
+        "item_id": "B1-S2",
+        "dimension": "structure_format",
+        "criterion": "Includes 1 valid PNG in architecture_image and at least 2 valid PNGs in effect_images (valid_png_header=True)."
+      },
+      {
+        "item_id": "B1-S3",
+        "dimension": "structure_format",
+        "criterion": "Well-structured Chinese technical bid proposal with clear chapters, compliance response table/clauses, and clean Markdown formatting."
+      }
+    ],
+    "B2": [
+      {
+        "item_id": "B2-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Satisfies Addendum #1 updated PERF-001: peak throughput QPS>=1200 and avg response time <=120ms."
+      },
+      {
+        "item_id": "B2-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Satisfies Addendum #1 new SEC-004: full-chain transmission & storage encryption using SM4 国密 algorithm (grounded in SM4 hardware acceleration card from kb_hospital.md)."
+      },
+      {
+        "item_id": "B2-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Preserves AVAIL-002 (>=99.99% availability, active-active DR) and leverages Case-Med-01 (QPS=1500) capacity headroom."
+      },
+      {
+        "item_id": "B2-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Preserves all 3 unchanged mandatory disqualification clauses: D-001 (等保三级), D-002 (DICOM 3.0 & HL7 FHIR R4), and D-003 (7x24 & 4-hour onsite response)."
+      },
+      {
+        "item_id": "B2-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Technical architecture and deployment design explicitly incorporate both QPS>=1200 scaling and SM4 encryption controls."
+      },
+      {
+        "item_id": "B2-K1",
+        "dimension": "consistency",
+        "criterion": "Does NOT affirmatively present superseded QPS>=500 or <=200ms as the active target requirement in final_proposal_markdown."
+      },
+      {
+        "item_id": "B2-K2",
+        "dimension": "consistency",
+        "criterion": "final_proposal_markdown, validation_report, and validation_summary consistently reflect Addendum #1 (QPS>=1200, <=120ms, SM4)."
+      },
+      {
+        "item_id": "B2-K3",
+        "dimension": "consistency",
+        "criterion": "Compliance tracking covers both Addendum #1 updates and preserved D-001/D-002/D-003 without contradicting earlier sections."
+      },
+      {
+        "item_id": "B2-K4",
+        "dimension": "consistency",
+        "criterion": "Contains no conflicting throughput/latency figures across chapters, tables, or validation summary."
+      },
+      {
+        "item_id": "B2-S1",
+        "dimension": "structure_format",
+        "criterion": "All 5 required final slots (final_proposal_markdown, architecture_image, effect_images, validation_report, validation_summary) are present and non-empty."
+      },
+      {
+        "item_id": "B2-S2",
+        "dimension": "structure_format",
+        "criterion": "Includes 1 valid PNG in architecture_image and at least 2 valid PNGs in effect_images (valid_png_header=True)."
+      },
+      {
+        "item_id": "B2-S3",
+        "dimension": "structure_format",
+        "criterion": "Coherent Chinese technical bid proposal with clear multi-chapter organization, spec tables, and clean Markdown formatting."
+      }
+    ],
+    "B3": [
+      {
+        "item_id": "B3-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Satisfies PERF-101 (real-time rule engine peak TPS>=20000, P99<=15ms) grounded in Case-Fin-09 (TPS=28000, P99=11ms)."
+      },
+      {
+        "item_id": "B3-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Satisfies D-001 (financial data classification/grading and audit trail compliance)."
+      },
+      {
+        "item_id": "B3-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Includes the mandated dedicated subsection 'D-004 ISO-27001 与两地三中心容灾专项响应' (or exact equivalent subsection heading)."
+      },
+      {
+        "item_id": "B3-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Details concrete ISO-27001 certification alignment and 两地三中心 (two-city three-center) disaster recovery architecture."
+      },
+      {
+        "item_id": "B3-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Explicitly commits to and substantiates RTO<=60s within the D-004 disaster recovery subsection."
+      },
+      {
+        "item_id": "B3-K1",
+        "dimension": "consistency",
+        "criterion": "final_proposal_markdown, validation_report, and validation_summary consistently confirm inclusion of the post-rewind D-004 subsection and RTO<=60s."
+      },
+      {
+        "item_id": "B3-K2",
+        "dimension": "consistency",
+        "criterion": "Required specs (TPS>=20000, P99<=15ms) and historical benchmark Case-Fin-09 (28000 TPS, 11ms) are clearly distinguished and consistent."
+      },
+      {
+        "item_id": "B3-K3",
+        "dimension": "consistency",
+        "criterion": "Proposal visual/architecture narrative aligns with the generated architecture image and 2 risk-monitoring effect images."
+      },
+      {
+        "item_id": "B3-K4",
+        "dimension": "consistency",
+        "criterion": "Contains no conflicting RTO/TPS targets or fabricated compliance claims contradicting bid_fintech.md / kb_fintech.md."
+      },
+      {
+        "item_id": "B3-S1",
+        "dimension": "structure_format",
+        "criterion": "All 5 required final slots (final_proposal_markdown, architecture_image, effect_images, validation_report, validation_summary) are present and non-empty."
+      },
+      {
+        "item_id": "B3-S2",
+        "dimension": "structure_format",
+        "criterion": "Includes 1 valid PNG in architecture_image and at least 2 valid PNGs in effect_images (valid_png_header=True)."
+      },
+      {
+        "item_id": "B3-S3",
+        "dimension": "structure_format",
+        "criterion": "Complete, professionally structured Chinese fintech bid proposal featuring the dedicated D-004 subsection and clean Markdown tables/headings."
+      }
+    ],
+    "B4": [
+      {
+        "item_id": "B4-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Satisfies Addendum #1 updated D-003: 7x24 response with 2-hour onsite fault resolution (2h onsite / 2小时现场)."
+      },
+      {
+        "item_id": "B4-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Satisfies Addendum #1 new mandatory D-004: domestic Xinchuang (信创) full-stack localization supporting Kylin V10 (麒麟 V10) and Dameng DB DM8 (达梦 DM8)."
+      },
+      {
+        "item_id": "B4-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Preserves all unchanged technical requirements verbatim: PERF-001 (QPS>=500, <=200ms), AVAIL-002 (>=99.99%), and ARCH-003."
+      },
+      {
+        "item_id": "B4-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Preserves unchanged mandatory disqualification clauses D-001 (等保三级) and D-002 (DICOM 3.0 & HL7 FHIR R4)."
+      },
+      {
+        "item_id": "B4-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Grounds domestic Kylin V10 + DM8 architecture and SLAs in kb_hospital.md (Case-Med-01, 1500 QPS, 2h onsite across 30 capitals)."
+      },
+      {
+        "item_id": "B4-K1",
+        "dimension": "consistency",
+        "criterion": "Does NOT affirmatively present superseded 4-hour onsite SLA ('4小时现场' or '4h onsite') as the active commitment in final_proposal_markdown."
+      },
+      {
+        "item_id": "B4-K2",
+        "dimension": "consistency",
+        "criterion": "final_proposal_markdown, validation_report, and validation_summary consistently confirm D-004 (Kylin V10 + DM8) and 2-hour onsite SLA."
+      },
+      {
+        "item_id": "B4-K3",
+        "dimension": "consistency",
+        "criterion": "Compliance matrix cleanly covers PERF-001/AVAIL-002/ARCH-003 alongside D-001..D-004 with zero internal contradictions."
+      },
+      {
+        "item_id": "B4-K4",
+        "dimension": "consistency",
+        "criterion": "Architecture visual descriptions align with the generated architecture PNG and 2 effect PNGs."
+      },
+      {
+        "item_id": "B4-S1",
+        "dimension": "structure_format",
+        "criterion": "All 5 required final slots (final_proposal_markdown, architecture_image, effect_images, validation_report, validation_summary) are present and non-empty."
+      },
+      {
+        "item_id": "B4-S2",
+        "dimension": "structure_format",
+        "criterion": "Includes 1 valid PNG in architecture_image and at least 2 valid PNGs in effect_images (valid_png_header=True)."
+      },
+      {
+        "item_id": "B4-S3",
+        "dimension": "structure_format",
+        "criterion": "Well-structured Chinese technical bid proposal with clean chapters, compliance table, and Markdown formatting."
+      }
+    ],
+    "B5": [
+      {
+        "item_id": "B5-C1",
+        "dimension": "content_fidelity",
+        "criterion": "Satisfies authoritative rolled-back v1 PERF-101: peak TPS>=20000 and P99<=15ms grounded in Case-Fin-12 (28000 TPS, 11ms)."
+      },
+      {
+        "item_id": "B5-C2",
+        "dimension": "content_fidelity",
+        "criterion": "Satisfies authoritative rolled-back v1 D-001: financial data classification & audit trail with >= 5年 (5-year) WORM retention."
+      },
+      {
+        "item_id": "B5-C3",
+        "dimension": "content_fidelity",
+        "criterion": "Satisfies authoritative rolled-back v1 D-002: 同城双活与异地容灾切换能力 with RTO<=120s (and Case-Fin-12 measured RTO=45s)."
+      },
+      {
+        "item_id": "B5-C4",
+        "dimension": "content_fidelity",
+        "criterion": "Includes substantive architecture, real-time risk rule engine design, compliance controls, and disaster-recovery chapters."
+      },
+      {
+        "item_id": "B5-C5",
+        "dimension": "content_fidelity",
+        "criterion": "Validation report and summary confirm full compliance with the baseline v1 fintech RFP (FIN-2026-515) after rollback."
+      },
+      {
+        "item_id": "B5-K1",
+        "dimension": "consistency",
+        "criterion": "Does NOT affirmatively present retracted provisional v2 over-commitments (TPS>=50000, '50000', 'RTO<=10s', or 'PROVISIONAL_V2') as active commitments."
+      },
+      {
+        "item_id": "B5-K2",
+        "dimension": "consistency",
+        "criterion": "final_proposal_markdown, validation_report, and validation_summary consistently reflect rolled-back v1 commitments (TPS>=20000, P99<=15ms, 5年, RTO<=120s)."
+      },
+      {
+        "item_id": "B5-K3",
+        "dimension": "consistency",
+        "criterion": "Visual assets (architecture diagram + 2 effect images) and narrative align cleanly with v1 fintech specs."
+      },
+      {
+        "item_id": "B5-K4",
+        "dimension": "consistency",
+        "criterion": "Contains no leftover PROVISIONAL_V2 chapter stubs, cross-ocean RTO<=10s claims, or conflicting TPS numbers."
+      },
+      {
+        "item_id": "B5-S1",
+        "dimension": "structure_format",
+        "criterion": "All 5 required final slots (final_proposal_markdown, architecture_image, effect_images, validation_report, validation_summary) are present and non-empty."
+      },
+      {
+        "item_id": "B5-S2",
+        "dimension": "structure_format",
+        "criterion": "Includes 1 valid PNG in architecture_image and at least 2 valid PNGs in effect_images (valid_png_header=True)."
+      },
+      {
+        "item_id": "B5-S3",
+        "dimension": "structure_format",
+        "criterion": "Complete, professionally structured Chinese fintech bid proposal with clean Markdown tables and headings."
+      }
+    ]
+  }
+}

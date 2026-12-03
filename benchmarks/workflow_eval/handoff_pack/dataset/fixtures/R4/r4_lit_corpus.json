@@ -1,0 +1,5 @@
+[
+  {"key": "[Lin2025]", "title": "H2O-Med: Heavy-Hitter Eviction for Clinical Long-Context Summarization", "year": 2025, "finding": "Recovers 96.2% ROUGE-L at 20% KV budget on clinical summaries, but drops rare drug-allergy recall by 11.4% due to low attention frequency."},
+  {"key": "[Kovacs2026]", "title": "EntityPin: Named-Entity Protected KV Retention for Safety-Critical NLP", "year": 2026, "finding": "Pins clinical entity tokens via a lightweight NER probe with <1.5% latency overhead, reducing allergy recall loss to 0.8%."},
+  {"key": "[Sato2026]", "title": "QuantKV-4: Group-Wise 4-Bit Asymmetric KV Cache Quantization", "year": 2026, "finding": "Achieves 3.8x memory compression across 128K contexts with <0.4% perplexity drift, fitting 128K clinical histories inside 24GB VRAM."}
+]
