@@ -7,6 +7,8 @@ It never asks an LLM to summarize execution history.
 """
 from __future__ import annotations
 
+import ast
+import json
 from typing import Any, Callable, Optional
 
 from lazyllm.tools.agent import describe_tool_turns
@@ -18,8 +20,151 @@ from .compactors import (
     tool_result_utf8_size,
 )
 from .context_estimator import estimate_non_history_tokens
+from .message_fields import TOOL_OBSERVATION_KEY
 from .models import ContextBudget
 from .pruner import estimate_history_tokens
+
+
+def _parse_slot_spec(obj: Any, fallback_key: str) -> tuple[str, str] | None:
+    if not isinstance(obj, dict) or obj.get('cleared') is True:
+        return None
+    slot = obj.get('_context_slot')
+    if isinstance(slot, str) and slot.strip():
+        return slot.strip(), fallback_key
+    if isinstance(slot, dict):
+        name = str(slot.get('name') or '').strip()
+        key = str(slot.get('key') or fallback_key).strip()
+        if name:
+            return name, key
+    return None
+
+
+def _parse_tool_payload(message: dict[str, Any]) -> dict[str, Any] | None:
+    if message.get('role') != 'tool':
+        return None
+    payload = None
+    observation = message.get(TOOL_OBSERVATION_KEY)
+    if (isinstance(observation, dict) and observation.get('ok') is not False
+            and isinstance(observation.get('value'), dict)):
+        payload = observation['value']
+    else:
+        content = message.get('content')
+        if isinstance(content, dict):
+            payload = content
+        elif isinstance(content, str) and '_context_slot' in content:
+            body = content.split('\n\n[Internal runtime notice]', 1)[0].strip()
+            if body.startswith('{'):
+                for parser in (json.loads, ast.literal_eval):
+                    try:
+                        parsed = parser(body)
+                    except (SyntaxError, ValueError, TypeError):
+                        continue
+                    if isinstance(parsed, dict):
+                        payload = parsed
+                        break
+    if not isinstance(payload, dict):
+        return None
+    if payload.get('ok') is True and isinstance(payload.get('value'), dict):
+        payload = payload['value']
+    if isinstance(payload.get('result'), dict):
+        payload = payload['result']
+    return payload
+
+
+def _cleared_slot_stub(name: str, key: str, payload: Any = None) -> dict[str, Any]:
+    delivered = len(str(payload.get('text') or '')) if isinstance(payload, dict) else 0
+    if not delivered and isinstance(payload, dict):
+        delivered = len(json.dumps(payload, ensure_ascii=False, default=str))
+    return {
+        '_context_slot': name, 'key': key, 'status': 'already_read_and_released', 'cleared': True,
+        'chars_previously_delivered': delivered,
+        'note': (
+            'You already received and read this full payload on an earlier turn; '
+            'the runtime released its body afterward to keep context bounded. '
+            'Rely on your recorded notes and move forward; do not re-read as missing.'
+        ),
+    }
+
+
+def _clear_superseded_slots(
+    prior: list[dict[str, Any]],
+    current: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Keep only the latest contiguous key run per ``_context_slot``; permanently clear earlier runs."""
+    projected = [*prior, *current]
+    parsed: list[tuple[int, dict[str, Any], str]] = []
+    run_start_index: dict[str, int] = {}
+    last_keys: dict[str, frozenset[str]] = {}
+    slot_msg_counts: dict[str, int] = {}
+    for index, message in enumerate(projected):
+        payload = _parse_tool_payload(message)
+        if payload is None:
+            continue
+        fallback = str(message.get('tool_call_id') or '')
+        top = _parse_slot_spec(payload, fallback)
+        if top is not None:
+            keys = frozenset((top[1],))
+            if last_keys.get(top[0]) != keys:
+                run_start_index[top[0]] = index
+                last_keys[top[0]] = keys
+            slot_msg_counts[top[0]] = slot_msg_counts.get(top[0], 0) + 1
+            parsed.append((index, payload, fallback))
+            continue
+        seen_keys: dict[str, set[str]] = {}
+        for value in payload.values():
+            if not isinstance(value, list):
+                continue
+            for item in value:
+                nested = _parse_slot_spec(item, fallback)
+                if nested is not None:
+                    seen_keys.setdefault(nested[0], set()).add(nested[1])
+        if seen_keys:
+            for name, key_set in seen_keys.items():
+                keys = frozenset(key_set)
+                if last_keys.get(name) != keys:
+                    run_start_index[name] = index
+                    last_keys[name] = keys
+                slot_msg_counts[name] = slot_msg_counts.get(name, 0) + 1
+            parsed.append((index, payload, fallback))
+    if not any(count > 1 for count in slot_msg_counts.values()):
+        return prior, current
+
+    changed = False
+    for index, payload, fallback in parsed:
+        top = _parse_slot_spec(payload, fallback)
+        if top is not None:
+            if index < run_start_index[top[0]]:
+                cleared = {k: v for k, v in projected[index].items() if k != TOOL_OBSERVATION_KEY}
+                cleared['content'] = json.dumps(
+                    _cleared_slot_stub(top[0], top[1], payload), ensure_ascii=False, sort_keys=True,
+                )
+                projected[index] = cleared
+                changed = True
+            continue
+        updated = dict(payload)
+        msg_changed = False
+        for field, value in payload.items():
+            if not isinstance(value, list):
+                continue
+            new_list = []
+            for item in value:
+                nested = _parse_slot_spec(item, fallback)
+                if nested is not None and index < run_start_index[nested[0]]:
+                    new_list.append(_cleared_slot_stub(nested[0], nested[1], item))
+                    msg_changed = True
+                else:
+                    new_list.append(item)
+            if msg_changed:
+                updated[field] = new_list
+        if msg_changed:
+            cleared = {k: v for k, v in projected[index].items() if k != TOOL_OBSERVATION_KEY}
+            cleared['content'] = json.dumps(updated, ensure_ascii=False, sort_keys=True)
+            projected[index] = cleared
+            changed = True
+    if not changed:
+        return prior, current
+    split = len(prior)
+    return projected[:split], projected[split:]
 
 
 def _next_request_tokens(
@@ -78,8 +223,10 @@ def make_workflow_history_compactor(
         **kwargs: Any,
     ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         active_budget = budget_provider() if budget_provider is not None else budget
-        prior = list(history)
-        current = list(kwargs.get('current_round_messages') or [])
+        prior, current = _clear_superseded_slots(
+            list(history),
+            list(kwargs.get('current_round_messages') or []),
+        )
         prefix = kwargs.get('prefix') or {}
         current_input = kwargs.get('current_input')
         reserved = kwargs.get('reserved_runtime_context_tokens')

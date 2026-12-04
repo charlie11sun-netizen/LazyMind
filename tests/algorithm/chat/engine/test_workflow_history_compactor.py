@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 from lazymind.chat.engine.agent_runtime.workflow_compactor import (
     make_workflow_history_compactor,
 )
@@ -137,3 +139,27 @@ def test_workflow_spill_locator_uses_workspace_uri(tmp_path):
     prior, _ = _compact(_tool_turn('call-1', 'x' * 120_000), workspace=str(tmp_path))
     spill = next((tmp_path / 'tool_spills').glob('read_file_*.txt'))
     assert f'File path: workspace://tool_spills/{spill.name}' in prior[1]['content']
+
+
+def test_workflow_releases_previous_batch_and_preserves_unrelated_results(tmp_path):
+    prefix = _tool_turn('prefix', 'manuscript')
+    schema = {'material_id': 'contract:schema', 'text': 'review schema'}
+    first_slot = {'name': 'review_batch', 'key': 'batch-1'}
+    first = _tool_turn('first', json.dumps({'materials': [
+        schema, {'_context_slot': first_slot, 'text': 'first page'},
+    ]}))
+    second = _tool_turn('second', json.dumps({'_context_slot': first_slot, 'text': 'second page'}))
+    latest = _tool_turn('latest', json.dumps({
+        '_context_slot': {'name': 'review_batch', 'key': 'batch-2'}, 'text': 'new batch',
+    }))
+    current_batch = prefix + first + second
+
+    prior, _ = _compact(current_batch, workspace=str(tmp_path))
+    assert prior == current_batch
+
+    prior, _ = _compact(current_batch + latest, workspace=str(tmp_path))
+    assert prior[:2] == prefix and prior[-2:] == latest
+    materials = json.loads(prior[3]['content'])['materials']
+    assert materials[0] == schema
+    for record in (materials[1], json.loads(prior[5]['content'])):
+        assert record['key'] == 'batch-1' and record['cleared'] is True
