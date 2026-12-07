@@ -27,6 +27,7 @@ from .workflow import (STEP_NODE, add_material, business_input, material,
                        render_material, validate_pool, with_source_notice)
 
 VALIDATOR = 'paper-agent-v1'
+WRITING_STEPS = {'research_topic', 'refine_topic', 'literature_review', 'write_outline', 'write_document'}
 _context = ContextVar('paper_agent_context', default=None)
 _operation_cancel = ContextVar('paper_operation_cancel', default=None)
 MAX_BYTES = 20 * 1024 * 1024
@@ -269,6 +270,19 @@ def step_inputs(ctx, pool):
                for key in ('papers', 'source_data', 'data')):
             raise contracts.MissingMaterials('材料已更新，请先回到 F3 整理并确认')
     value = business_input(ctx.step_id, pool, ctx.request or pool.get('request', ''))
+    if ctx.step_id in WRITING_STEPS:
+        from .writing.startup import confirmed_requirements, planning_target
+        brief = confirmed_requirements(ctx.launch_request)
+        if brief:
+            if confirmed_requirements(value['request']) != brief:
+                value['request'] += '\n\n写作需求确认结果：\n' + json.dumps(brief, ensure_ascii=False)
+            if 'constraints' in value:
+                language = brief.get('paper_language')
+                if language in ('zh-CN', 'en'):
+                    value['constraints']['paper_language'] = language
+                target = planning_target(brief.get('word_target'))
+                if target:
+                    value['constraints']['word_target'] = target
     if 'constraints' in value:
         from .writing.requirements import resolve_constraints
         value['constraints'] = resolve_constraints(value['constraints'], ctx.launch_request,

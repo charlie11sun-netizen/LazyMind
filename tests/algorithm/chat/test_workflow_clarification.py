@@ -8,6 +8,7 @@ from lazyllm.tools.agent import ToolExecutionError
 
 from lazymind.chat.engine.tools.ask_user import question_card_payload
 from lazymind.chat.workflow.clarification import resolve_fields, startup_card, startup_metadata
+from lazymind.document_tools.paper.writing.startup import startup_questions
 
 
 ROOT = Path(__file__).resolve().parents[3] / 'workflows'
@@ -15,6 +16,30 @@ ROOT = Path(__file__).resolve().parents[3] / 'workflows'
 
 def policy(name):
     return yaml.safe_load((ROOT / name / 'workflow.yaml').read_text(encoding='utf-8'))['runtime']
+
+
+@pytest.mark.parametrize(
+    ('suggestions', 'expected_type', 'expected_choices'),
+    [
+        (
+            ['任务分解', '共享记忆', '角色分工', 'suggest_topics'],
+            'single',
+            ['任务分解', '共享记忆', '角色分工', '__ask_user_other__'],
+        ),
+        ([], 'text', []),
+    ],
+)
+def test_paper_research_direction_card_choices(suggestions, expected_type, expected_choices):
+    field = next(
+        field for field in policy('paper-writing')['clarification_fields']
+        if field['id'] == 'research_direction'
+    )
+    questions = startup_questions([field], {}, json.dumps(suggestions), '')
+    [question] = startup_card(questions, {})['questions']
+
+    assert question['id'] == 'research_direction'
+    assert question['type'] == expected_type
+    assert question['choices'] == expected_choices
 
 
 def test_startup_card_stops_unmodified_agent_without_displaying_receipt(monkeypatch, tmp_path):
