@@ -49,11 +49,6 @@
     "path": "workflows/product_solution_delivery",
     "updated_at": "2026-12-02T16:40:31+08:00"
   },
-  "e3d95563d81f4b5e0ebe967e261db7a5ac89da837dfc8078091615b66df85c32": {
-    "commit": "36f21fae05342c80c3a7d1e222d55524ff93f6ee",
-    "path": "workflows/paper-writing",
-    "updated_at": "2026-12-07T15:42:07+08:00"
-  },
   "e680f6c25369c8f6bb5b9ba3fb5af3ce28501d1a4a06d8254edb1ac3e6b71307": {
     "commit": "3b2fa99c203e2c101d50457cf0a48bff292e738a",
     "path": "workflows/superpowers-reliability",
@@ -68,5 +63,10 @@
     "commit": "f75c93a72a21a0c11c22be8e91ba5659f110bd8a",
     "path": "workflows/image-workflow-v2",
     "updated_at": "2026-12-01T15:34:25+08:00"
+  },
+  "fc5d9481eb6bd5b5bdde53ff07b87cb197b7456548de2bb5c5acfb183dd48ea1": {
+    "commit": "9529a60910cdf6549313dc11cd904099f5d6f254",
+    "path": "workflows/paper-writing",
+    "updated_at": "2026-12-07T16:22:04+08:00"
   }
 }
