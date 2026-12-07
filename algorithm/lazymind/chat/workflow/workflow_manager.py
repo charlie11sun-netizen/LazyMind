@@ -2064,12 +2064,7 @@ def _workflow_trigger_tools(
                         runtime, bound_query, input_bindings, previous, clarification_extractions,
                     )
                     if paper_startup:
-                        options = semantic_values.pop('research_direction_options', '')
-                        if 'reference_count' in semantic_values:
-                            semantic_values['reference_count'] = paper_startup.normalize_reference_count(
-                                semantic_values['reference_count'],
-                            )
-                        missing = paper_startup.startup_questions(missing, semantic_values, options)
+                        semantic_values, missing = paper_startup.prepare_clarification(semantic_values, missing)
                     if missing:
                         from lazyllm.tools.agent.base import _write_agent_data
                         card = startup_card(missing, startup_metadata(

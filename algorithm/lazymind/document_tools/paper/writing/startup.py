@@ -21,40 +21,45 @@ _REFERENCE_RANGE = re.compile(r'(?:约|大约)?\s*([1-9]\d*)\s*(?:[-–—~～�
 
 def startup_bindings(bindings):
     """Fill missing writing requirements from an explicit structured brief."""
-    bindings = dict(bindings)
     try:
         brief = json.loads(bindings.get('paper_input') or '{}')
     except (TypeError, ValueError):
         return bindings
-    if isinstance(brief, dict):
-        constraints = brief.get('constraints')
-        if not isinstance(constraints, dict):
-            constraints = {}
-        for key, value in (('research_direction', brief.get('question')),
-                           ('paper_language', constraints.get('paper_language')),
-                           ('word_target', constraints.get('word_target'))):
-            if value and not bindings.get(key):
-                bindings[key] = str(value)
+    if not isinstance(brief, dict):
+        return bindings
+    constraints = brief.get('constraints')
+    constraints = constraints if isinstance(constraints, dict) else {}
+    bindings = dict(bindings)
+    for key, value in (('research_direction', brief.get('question')),
+                       ('paper_language', constraints.get('paper_language')),
+                       ('word_target', constraints.get('word_target'))):
+        if value and not bindings.get(key):
+            bindings[key] = str(value)
     return bindings
 
 
-def startup_questions(missing, values, proposed_options):
-    """Tailor the existing card using the routing call, without another model call."""
-    language = values.get('paper_language')
-    unit = {'zh-CN': '字', 'en': '词'}.get(language, '字/词')
-    try:
-        options = json.loads(proposed_options or '[]')
-    except (TypeError, ValueError):
-        options = []
-    directions = []
-    for item in options if isinstance(options, list) else []:
-        if isinstance(item, str) and 0 < len(item.strip()) <= 100 and '\n' not in item.strip():
-            directions.append(item.strip())
+def prepare_clarification(values, missing):
+    """Return the confirmed values and the missing questions to display."""
+    values = dict(values)
+    proposed_options = values.pop('research_direction_options', '')
+    reference_count = values.get('reference_count')
+    if isinstance(reference_count, str) and reference_count.strip().endswith(_REFERENCE_DEFAULT_HINT):
+        values['reference_count'] = 'default'
+
+    unit = {'zh-CN': '字', 'en': '词'}.get(values.get('paper_language'), '字/词')
     questions = []
     for field in missing:
         if field['id'] == 'research_direction':
+            try:
+                options = json.loads(proposed_options or '[]')
+            except (TypeError, ValueError):
+                options = []
             reserved = {'suggest_topics', '__ask_user_other__', *(field.get('choices') or [])}
-            choices = list(dict.fromkeys(item for item in directions if item not in reserved))[:3]
+            options = options if isinstance(options, list) else []
+            directions = (item.strip() for item in options if isinstance(item, str))
+            choices = list(dict.fromkeys(
+                item for item in directions if 0 < len(item) <= 100 and '\n' not in item and item not in reserved
+            ))[:3]
             field = {**field, 'type': 'single' if choices else 'text', 'choices': choices, 'allow_other': True}
         elif field['id'] == 'word_target':
             field = {**field, 'choices': [f'约 3000 {unit}', f'6000–8000 {unit}', f'1 万{unit}以上']}
@@ -72,16 +77,11 @@ def startup_questions(missing, values, proposed_options):
                 ],
             }
         questions.append(field)
-    return questions
+    return values, questions
 
 
-def normalize_reference_count(value):
-    if isinstance(value, str) and value.strip().endswith(_REFERENCE_DEFAULT_HINT):
-        return 'default'
-    return value
-
-
-def reference_range(value):
+def confirmed_reference_range(launch_request):
+    value = confirmed_requirements(launch_request).get('reference_count', '')
     selection = str(value).strip().removesuffix(_REFERENCE_TIME_HINT).strip()
     match = _REFERENCE_RANGE.fullmatch(selection)
     if not match:

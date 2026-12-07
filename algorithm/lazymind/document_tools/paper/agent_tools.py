@@ -25,6 +25,7 @@ from .source_preparation import SourcePreparation, pending_sources, prepare_sour
 from .workflow import (STEP_NODE, add_material, business_input, material,
                        paper_source_ids, pool_from_business, pool_from_inputs,
                        render_material, validate_pool, with_source_notice)
+from .writing.startup import confirmed_reference_range, confirmed_requirements, planning_target
 
 VALIDATOR = 'paper-agent-v1'
 WRITING_STEPS = {'research_topic', 'refine_topic', 'literature_review', 'write_outline', 'write_document'}
@@ -271,23 +272,19 @@ def step_inputs(ctx, pool):
             raise contracts.MissingMaterials('材料已更新，请先回到 F3 整理并确认')
     value = business_input(ctx.step_id, pool, ctx.request or pool.get('request', ''))
     current_request = ctx.request
-    if ctx.step_id in WRITING_STEPS:
-        from .writing.startup import confirmed_requirements, planning_target
-        brief = confirmed_requirements(ctx.launch_request)
-        if brief:
-            if confirmed_requirements(current_request) == brief:
-                # At launch, CurrentUserInput repeats the original prompt and confirmed answers.
-                # Only a separate follow-up may override those already resolved requirements.
-                current_request = ''
-            if confirmed_requirements(value['request']) != brief:
-                value['request'] += '\n\n写作需求确认结果：\n' + json.dumps(brief, ensure_ascii=False)
-            if 'constraints' in value:
-                language = brief.get('paper_language')
-                if language in ('zh-CN', 'en'):
-                    value['constraints']['paper_language'] = language
-                target = planning_target(brief.get('word_target'))
-                if target:
-                    value['constraints']['word_target'] = target
+    brief = confirmed_requirements(ctx.launch_request) if ctx.step_id in WRITING_STEPS else {}
+    if brief:
+        if confirmed_requirements(value['request']) == brief:
+            # The launch request already supplied the confirmed values above the first step.
+            current_request = ''
+        else:
+            value['request'] += '\n\n写作需求确认结果：\n' + json.dumps(brief, ensure_ascii=False)
+        if 'constraints' in value:
+            language = brief.get('paper_language')
+            if language in ('zh-CN', 'en'):
+                value['constraints']['paper_language'] = language
+            if target := planning_target(brief.get('word_target')):
+                value['constraints']['word_target'] = target
     if 'constraints' in value:
         from .writing.requirements import resolve_constraints
         value['constraints'] = resolve_constraints(value['constraints'], ctx.launch_request,
@@ -478,12 +475,10 @@ def _prepared_inputs(ctx, pool=None, value=None, *, preview_draft=False) -> dict
         from .review.materials import SearchPlan
         from .prompts.literature_review_prompt import MATERIAL_SELECTION_PROMPT
         from lazymind.config import config
-        from .writing.startup import confirmed_requirements, reference_range
-        requested_range = reference_range(confirmed_requirements(ctx.launch_request).get('reference_count'))
         result['search_plan_schema'] = SearchPlan.model_json_schema()
         result['search_guidance'] = ('Use short, complementary'
                                      + MATERIAL_SELECTION_PROMPT.split('Use short, complementary', 1)[1])
-        minimum, maximum = requested_range or (
+        minimum, maximum = confirmed_reference_range(ctx.launch_request) or (
             config['paper_review_min_paper_count'], config['paper_review_max_paper_count'],
         )
         result['paper_count_range'] = {'min': minimum, 'max': maximum}
@@ -1858,12 +1853,10 @@ def paper_prepare_candidate(output: dict, receipts: list[dict]) -> dict:
             except ValueError:
                 search_plan = SearchPlan()
                 quality_warnings.append('检索计划格式未完整记录，已保留实际取得的文献继续流程。')
-            from .writing.startup import confirmed_requirements, reference_range
-            requested_range = reference_range(confirmed_requirements(ctx.launch_request).get('reference_count'))
-            if requested_range:
-                minimum, maximum = requested_range
-                search_plan.requested_paper_count = minimum if minimum == maximum else None
-            requested = requested_range[0] if requested_range else search_plan.requested_paper_count
+            requested = search_plan.requested_paper_count
+            if requested_range := confirmed_reference_range(ctx.launch_request):
+                requested, maximum = requested_range
+                search_plan.requested_paper_count = requested if requested == maximum else None
             actual = _paper_count(generated['papers'])
             if requested is not None and actual < requested:
                 quality_warnings.append(

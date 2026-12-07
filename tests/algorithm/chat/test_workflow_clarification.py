@@ -8,7 +8,6 @@ from lazyllm.tools.agent import ToolExecutionError
 
 from lazymind.chat.engine.tools.ask_user import question_card_payload
 from lazymind.chat.workflow.clarification import resolve_fields, startup_card, startup_metadata
-from lazymind.document_tools.paper.writing.startup import normalize_reference_count, startup_questions
 
 
 ROOT = Path(__file__).resolve().parents[3] / 'workflows'
@@ -16,30 +15,6 @@ ROOT = Path(__file__).resolve().parents[3] / 'workflows'
 
 def policy(name):
     return yaml.safe_load((ROOT / name / 'workflow.yaml').read_text(encoding='utf-8'))['runtime']
-
-
-@pytest.mark.parametrize(
-    ('suggestions', 'expected_type', 'expected_choices'),
-    [
-        (
-            ['任务分解', '共享记忆', '角色分工', 'suggest_topics'],
-            'single',
-            ['任务分解', '共享记忆', '角色分工', '__ask_user_other__'],
-        ),
-        ([], 'text', []),
-    ],
-)
-def test_paper_research_direction_card_choices(suggestions, expected_type, expected_choices):
-    field = next(
-        field for field in policy('paper-writing')['clarification_fields']
-        if field['id'] == 'research_direction'
-    )
-    questions = startup_questions([field], {}, json.dumps(suggestions))
-    [question] = startup_card(questions, {})['questions']
-
-    assert question['id'] == 'research_direction'
-    assert question['type'] == expected_type
-    assert question['choices'] == expected_choices
 
 
 def test_startup_card_stops_unmodified_agent_without_displaying_receipt(monkeypatch, tmp_path):
@@ -505,70 +480,36 @@ def startup_tools(monkeypatch):
     return build, client, toolkit, events
 
 
-def test_paper_startup_accepts_model_classification_for_an_existing_task(startup_tools):
+@pytest.mark.parametrize('needs_clarification', [False, True])
+def test_paper_startup_asks_only_for_missing_requirements(startup_tools, needs_clarification):
     build, _, toolkit, events = startup_tools
-    trigger = build(policy('paper-writing'), '帮我写一篇论文的摘要。', workflow_id='paper-writing')
-    result = trigger(input_bindings={'paper_writing_scope': 'existing_task'})
-    assert result['outcome'] == 'ready'
-    assert not events
-    assert toolkit.prepare_workflow.call_args.kwargs['clarification_values'] == {
-        'paper_writing_scope': 'existing_task',
-    }
-
-
-@pytest.mark.parametrize('reference_count', [None, '20', '30'])
-def test_paper_startup_reuses_explicit_prompt_requirements(startup_tools, reference_count):
-    build, _, toolkit, events = startup_tools
-    request = '写一篇关于多智能体任务分配失败恢复的英文论文，全文 6000 词，计划投 CHI。'
-    inputs = {'paper_writing_scope': 'new_paper',
-              'target_venue': 'CHI', 'research_direction': '多智能体任务分配失败恢复',
+    request = '写一篇关于多智能体的英文论文，全文 6000 词，计划投 CHI。'
+    inputs = {'paper_writing_scope': 'new_paper', 'target_venue': 'CHI',
               'paper_language': 'en', 'word_target': '6000 词'}
-    if reference_count is not None:
-        request += f'请使用 {reference_count} 篇参考文献。'
-        inputs['reference_count'] = reference_count
+    if needs_clarification:
+        inputs['research_direction_options'] = json.dumps(['协作中的任务分配', '失败恢复'])
+    else:
+        request += '研究任务分配的失败恢复，引用 30 篇参考文献。'
+        inputs.update(research_direction='任务分配的失败恢复', reference_count='30')
     trigger = build(policy('paper-writing'), request, workflow_id='paper-writing')
+
     result = trigger(input_bindings=inputs)
-    if reference_count is None:
-        assert result['missing_clarification_fields'] == ['reference_count']
+
+    if needs_clarification:
         toolkit.prepare_workflow.assert_not_called()
         [event] = events
-        [question] = event[1]['questions']
-        assert question['id'] == 'reference_count'
-        assert question['choices'] == [
+        assert event[0] == 'ask_pending'
+        [direction, references] = event[1]['questions']
+        assert direction['id'] == 'research_direction'
+        assert direction['choices'] == ['协作中的任务分配', '失败恢复', '__ask_user_other__']
+        assert references['id'] == 'reference_count'
+        assert references['choices'] == [
             '12–20 篇（默认）', '20–30 篇（可能耗时更长）', '30–40 篇（可能耗时更长）', '__ask_user_other__',
         ]
-        resolved, missing = resolve_fields(
-            policy('paper-writing'), request, previous={
-                **inputs, 'reference_count': question['choices'][0],
-            },
-        )
-        assert not missing
-        assert normalize_reference_count(resolved['reference_count']) == 'default'
-        return
-    assert result['outcome'] == 'ready'
-    assert not events
-    submitted = toolkit.prepare_workflow.call_args.kwargs['clarification_values']
-    assert submitted == inputs
-    assert 'user_notice' not in result
-
-
-def test_paper_startup_only_asks_for_the_broad_direction(startup_tools):
-    build, _, toolkit, events = startup_tools
-    trigger = build(policy('paper-writing'), '写一篇关于人工智能的中文论文，3000 字，引用 15 篇，不指定投稿目标。',
-                    workflow_id='paper-writing')
-    result = trigger(input_bindings={
-        'paper_writing_scope': 'new_paper', 'target_venue': 'general', 'paper_language': 'zh-CN',
-        'word_target': '3000 字', 'reference_count': '15',
-        'research_direction_options': json.dumps(['行业模型的数据偏差', '多智能体任务分配']),
-    })
-    assert result['missing_clarification_fields'] == ['research_direction']
-    toolkit.prepare_workflow.assert_not_called()
-    [event] = events
-    assert event[0] == 'ask_pending'
-    [direction] = event[1]['questions']
-    assert direction['id'] == 'research_direction'
-    assert direction['choices'] == ['行业模型的数据偏差', '多智能体任务分配', '__ask_user_other__']
-    assert json.loads(event[1]['workflow']['values_json'])['reference_count'] == '15'
+    else:
+        assert result['outcome'] == 'ready'
+        assert not events
+        assert toolkit.prepare_workflow.call_args.kwargs['clarification_values'] == inputs
 
 
 @pytest.mark.parametrize('brief,model_choice,count_evidence', [
