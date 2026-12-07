@@ -2033,7 +2033,7 @@ def _workflow_trigger_tools(
                     paper_startup = None
                     if bound_id == 'paper-writing' and 'paper_writing_scope' in clarification_ids:
                         from lazymind.document_tools.paper.writing import startup as paper_startup
-                        input_bindings = paper_startup.startup_bindings(input_bindings, bound_query, previous)
+                        input_bindings = paper_startup.startup_bindings(input_bindings)
                     for field in _runtime_clarification_fields(runtime):
                         attachment = field.get('attachment') or {}
                         material_id = attachment.get('material_id')

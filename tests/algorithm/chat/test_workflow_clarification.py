@@ -505,11 +505,23 @@ def startup_tools(monkeypatch):
     return build, client, toolkit, events
 
 
+def test_paper_startup_accepts_model_classification_for_an_existing_task(startup_tools):
+    build, _, toolkit, events = startup_tools
+    trigger = build(policy('paper-writing'), '帮我写一篇论文的摘要。', workflow_id='paper-writing')
+    result = trigger(input_bindings={'paper_writing_scope': 'existing_task'})
+    assert result['outcome'] == 'ready'
+    assert not events
+    assert toolkit.prepare_workflow.call_args.kwargs['clarification_values'] == {
+        'paper_writing_scope': 'existing_task',
+    }
+
+
 @pytest.mark.parametrize('reference_count', [None, '20', '30'])
 def test_paper_startup_reuses_explicit_prompt_requirements(startup_tools, reference_count):
     build, _, toolkit, events = startup_tools
     request = '写一篇关于多智能体任务分配失败恢复的英文论文，全文 6000 词，计划投 CHI。'
-    inputs = {'target_venue': 'CHI', 'research_direction': '多智能体任务分配失败恢复',
+    inputs = {'paper_writing_scope': 'new_paper',
+              'target_venue': 'CHI', 'research_direction': '多智能体任务分配失败恢复',
               'paper_language': 'en', 'word_target': '6000 词'}
     if reference_count is not None:
         request += f'请使用 {reference_count} 篇参考文献。'
@@ -527,7 +539,7 @@ def test_paper_startup_reuses_explicit_prompt_requirements(startup_tools, refere
         ]
         resolved, missing = resolve_fields(
             policy('paper-writing'), request, previous={
-                'paper_writing_scope': 'new_paper', **inputs, 'reference_count': question['choices'][0],
+                **inputs, 'reference_count': question['choices'][0],
             },
         )
         assert not missing
@@ -536,7 +548,7 @@ def test_paper_startup_reuses_explicit_prompt_requirements(startup_tools, refere
     assert result['outcome'] == 'ready'
     assert not events
     submitted = toolkit.prepare_workflow.call_args.kwargs['clarification_values']
-    assert submitted == {'paper_writing_scope': 'new_paper', **inputs}
+    assert submitted == inputs
     assert 'user_notice' not in result
 
 
@@ -545,7 +557,8 @@ def test_paper_startup_only_asks_for_the_broad_direction(startup_tools):
     trigger = build(policy('paper-writing'), '写一篇关于人工智能的中文论文，3000 字，引用 15 篇，不指定投稿目标。',
                     workflow_id='paper-writing')
     result = trigger(input_bindings={
-        'target_venue': 'general', 'paper_language': 'zh-CN', 'word_target': '3000 字', 'reference_count': '15',
+        'paper_writing_scope': 'new_paper', 'target_venue': 'general', 'paper_language': 'zh-CN',
+        'word_target': '3000 字', 'reference_count': '15',
         'research_direction_options': json.dumps(['行业模型的数据偏差', '多智能体任务分配']),
     })
     assert result['missing_clarification_fields'] == ['research_direction']

@@ -5,12 +5,6 @@ import re
 from decimal import Decimal
 
 
-_NEW_PAPER = re.compile(
-    r'^\s*(?:请\s*)?(?:帮我|给我|我想)?\s*(?:写|撰写|起草|生成|完成)\s*[一1]\s*篇'
-    r'[^，。；\n]{0,80}(?:论文|研究报告)'
-    r'|^\s*(?:please\s+)?(?:write|draft)\s+(?:me\s+)?(?:a|an|the)\s+[^.!?\n]{0,80}\b(?:paper|manuscript)\b',
-    re.I,
-)
 _SIZE = re.compile(
     r'(?:大约|约|至少|至多|不超过|不少于|about\s+|around\s+|at least\s+|at most\s+)?'
     r'\s*(\d[\d,]*(?:\.\d+)?)\s*([k千万]?)'
@@ -25,13 +19,9 @@ _REFERENCE_TIME_HINT = '（可能耗时更长）'
 _REFERENCE_RANGE = re.compile(r'(?:约|大约)?\s*([1-9]\d*)\s*(?:[-–—~～至到]\s*([1-9]\d*))?\s*(?:篇)?')
 
 
-def startup_bindings(bindings, request, previous):
-    """Use explicit structured inputs and catch obvious new-paper requests."""
+def startup_bindings(bindings):
+    """Fill missing writing requirements from an explicit structured brief."""
     bindings = dict(bindings)
-    if ('paper_writing_scope' not in previous and not bindings.get('paper_writing_scope')
-            and not any(bindings.get(key) for key in ('manuscript_file', 'manuscript_text', 'review_request'))
-            and _NEW_PAPER.search(request)):
-        bindings['paper_writing_scope'] = 'new_paper'
     try:
         brief = json.loads(bindings.get('paper_input') or '{}')
     except (TypeError, ValueError):
