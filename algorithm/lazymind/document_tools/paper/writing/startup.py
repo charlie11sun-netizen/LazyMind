@@ -104,20 +104,6 @@ def reference_range(value):
     return (minimum, maximum) if minimum <= maximum else None
 
 
-def reference_count_notice(value):
-    if str(value).strip().endswith(_REFERENCE_TIME_HINT):
-        return ''
-    limits = reference_range(value)
-    if limits is None:
-        return ''
-    from lazymind.config import config
-
-    maximum = config['paper_review_max_paper_count']
-    if limits[1] <= maximum:
-        return ''
-    return f'参考文献数量超过默认上限（{maximum} 篇），文献综述步骤可能需要更长时间。'
-
-
 def confirmed_requirements(launch_request):
     """Read the canonical brief appended by workflow preparation."""
     _, marker, payload = launch_request.rpartition(_CONFIRMED)

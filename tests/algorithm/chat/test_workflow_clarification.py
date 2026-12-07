@@ -537,12 +537,7 @@ def test_paper_startup_reuses_explicit_prompt_requirements(startup_tools, refere
     assert not events
     submitted = toolkit.prepare_workflow.call_args.kwargs['clarification_values']
     assert submitted == {'paper_writing_scope': 'new_paper', **inputs}
-    if reference_count == '30':
-        from lazymind.chat.service.component.tool_rendering import _tool_result_preview
-        assert '文献综述步骤可能需要更长时间' in result['user_notice']
-        assert result['user_notice'] in _tool_result_preview('trigger_paper_writing_workflow', result, language='zh')
-    else:
-        assert 'user_notice' not in result
+    assert 'user_notice' not in result
 
 
 def test_paper_startup_only_asks_for_the_broad_direction(startup_tools):

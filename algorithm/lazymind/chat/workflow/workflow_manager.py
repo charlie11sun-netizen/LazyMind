@@ -2028,9 +2028,9 @@ def _workflow_trigger_tools(
                 )
                 semantic_values = {}
                 resolved_attachment_paths = {}
-                paper_startup = None
                 if managed(runtime) and not (bound_id == 'paper-writing' and existing_session_id):
                     previous = dict((bound_clarification or {}).get('values') or {})
+                    paper_startup = None
                     if bound_id == 'paper-writing' and 'paper_writing_scope' in clarification_ids:
                         from lazymind.document_tools.paper.writing import startup as paper_startup
                         input_bindings = paper_startup.startup_bindings(input_bindings, bound_query, previous)
@@ -2267,12 +2267,8 @@ def _workflow_trigger_tools(
                 continue_steps = step_ids(
                     projection.get('continue') or projection.get('continue_steps')
                 )
-                notice = paper_startup.reference_count_notice(
-                    semantic_values.get('reference_count'),
-                ) if paper_startup else ''
                 return {
                     **prepared,
-                    **({'user_notice': notice} if notice else {}),
                     'status': 'prepared',
                     'outcome': 'ready' if ready_steps else 'waiting',
                     'reason': (
