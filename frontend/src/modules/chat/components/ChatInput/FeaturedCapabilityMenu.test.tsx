@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import FeaturedCapabilityMenu from './FeaturedCapabilityMenu';
 import { useFeaturedSelectionStore } from '@/modules/chat/store/featuredSelection';
 import { MemoryRouter, useLocation } from 'react-router-dom';
+import { useState } from 'react';
 
 const list = vi.hoisted(() => vi.fn());
 vi.mock('@/modules/showcase/api', () => ({ listShowcaseCases: list }));
@@ -31,6 +32,29 @@ describe('featured capability two-level menu', () => {
     expect(onChange).toHaveBeenCalledWith('polish');
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(useFeaturedSelectionStore.getState().selections.new).toEqual({ caseId: 'case-a', taskId: 'polish' });
+  });
+
+  it('opens the active writing case task choices without resetting the selected example', async () => {
+    const onChange = vi.fn();
+    const onTaskChange = vi.fn();
+    const controls = {
+      showTasksOnOpen: true,
+      skill: { value: 'writer', selectedLabel: 'Writer', options: [{ value: 'writer', label: 'Writer' }], ariaLabel: 'capability', heading: 'capabilities', disabled: false, onChange },
+      task: { value: 'outline', options: [{ value: '__full_capability__', label: 'Full capability' }, { value: 'outline', label: 'Outline example' }], ariaLabel: 'task', heading: 'Tasks', disabled: false, onChange: onTaskChange },
+    };
+    function Menu() {
+      const [open, setOpen] = useState(false);
+      return <FeaturedCapabilityMenu selectionKey='new' controls={controls} open={open} onOpenChange={setOpen} disabled={false}
+        runInBackground onBindingChange={vi.fn()} onPromptChange={vi.fn()} />;
+    }
+    render(<Menu />);
+    fireEvent.click(screen.getByRole('button', { name: 'chat.featuredCapabilities' }));
+    expect(await screen.findByRole('option', { name: 'Outline example', selected: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'chat.featuredBack' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Writer' }));
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('option', { name: 'Full capability' }));
+    expect(onTaskChange).toHaveBeenCalledWith('__full_capability__');
   });
 
   it('restores a conversation selection and binds its workflow before sending', async () => {
@@ -79,5 +103,37 @@ describe('featured capability two-level menu', () => {
     expect(useFeaturedSelectionStore.getState().selections.new).toEqual({ caseId: 'writer' });
     expect(onChange).not.toHaveBeenCalled();
     expect(onPromptChange).not.toHaveBeenCalled();
+  });
+
+  it('shows topic explainer only in normal chat selector and opens its dedicated entry', async () => {
+    list.mockResolvedValue({
+      cases: [
+        { id: 'paper-reading', title: '论文阅读', type: 'page', page_action: 'open_paper_library', featured: true, featured_order: 1, tasks: [] },
+        { id: 'topic-explainer', title: '知识讲解', type: 'page', page_action: 'open_topic_explainer', featured: true, featured_order: 2, tasks: [] },
+      ],
+    });
+    const onOpenChange = vi.fn();
+    const onPromptChange = vi.fn();
+    const view = render(
+      <MemoryRouter>
+        <FeaturedCapabilityMenu selectionKey='chat-only' open onOpenChange={onOpenChange} disabled={false}
+          runInBackground={false} onBindingChange={vi.fn()} onPromptChange={onPromptChange} />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('option', { name: '知识讲解' }));
+    expect(screen.getByText('/agent/chat/home?agent_profile=topic_explainer')).toBeInTheDocument();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onPromptChange).not.toHaveBeenCalled();
+
+    view.rerender(
+      <MemoryRouter>
+        <FeaturedCapabilityMenu selectionKey='work-only' open onOpenChange={vi.fn()} disabled={false}
+          runInBackground onBindingChange={vi.fn()} onPromptChange={vi.fn()} />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('option', { name: '论文阅读' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: '知识讲解' })).not.toBeInTheDocument();
   });
 });

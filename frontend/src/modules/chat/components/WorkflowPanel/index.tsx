@@ -1,3 +1,4 @@
+import { AcademicSummaryContext } from '@/modules/knowledge/components/PaperTasks/academicSummaryContext';
 import WorkflowInputRequestCard from './WorkflowInputRequest';
 import { workflowToolbarTooltipProps } from './workflowToolbarTooltip';
 import { answerAdaptiveQuestion, getAdaptiveVersions } from '@/modules/workflow/workflowAdaptiveApi';
@@ -25,9 +26,9 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAppVersion } from '@/runtime/useAppVersion';
+import WorkflowIcon from '@/modules/workflow/components/WorkflowIcon';
 import { message as antdMessage, Popconfirm, Popover, Tooltip, Dropdown, Collapse, Alert } from 'antd';
 import {
-  ApartmentOutlined,
   ArrowLeftOutlined,
   MoreOutlined,
   InfoCircleOutlined,
@@ -94,6 +95,7 @@ import { useArtifactPreview } from '../ArtifactPreview/context';
 import { useWorkflowViewState } from './useWorkflowViewState';
 import { resolveWorkflowActiveTabIndex, resolveWorkflowRealTabIndex, workflowTabMatchesStep } from './workflowFollowMode';
 import { PaperAnalysisCharts } from './PaperAnalysisCharts';
+import { WorkflowLogExportButton } from './WorkflowLogExportButton';
 import './WorkflowPanel.scss';
 
 const PageGroupContext = React.createContext<{ tabs: TabDef[]; pages: Record<string, number>; select: (group: string, page: number) => void }>({ tabs: [], pages: {}, select: () => {} });
@@ -1803,9 +1805,13 @@ function TabSlotGrid({
       </div>;
     }
   }
-  if (compactEmptyStates && allHidden) return <div className='workflow-panel__empty' role='status'>
-    {t(workflowEmptyStateKey(session, resolveWorkflowTabStepId(tab, session.steps)))}
-  </div>;
+  if (allHidden) {
+    const emptyKey = workflowEmptyStateKey(session, resolveWorkflowTabStepId(tab, session.steps));
+    if (compactEmptyStates || tab.slots.length === 0
+      || emptyKey === 'chat.workflowEmptyNotStarted' || emptyKey === 'chat.workflowEmptyBlocked') {
+      return <div className='workflow-panel__empty' role='status'>{t(emptyKey)}</div>;
+    }
+  }
   const renderSlot = (slotDef: SlotDef) => {
     const artifactKey = slotDef.id;
     const scopedRevisions = getTabSlotRevisions(session, tab, artifactKey);
@@ -1880,6 +1886,7 @@ export function WorkflowPanel({
   const appVersion = useAppVersion();
   const navigate = useNavigate();
   const { session, loading, refresh: refreshConversation } = useWorkflowSession(conversationId, Boolean(onRefresh));
+  const academicSummary = React.useContext(AcademicSummaryContext);
   const versions = useWorkflowVersions(session?.session_id, session?.state_version);
   const adaptiveQuestion = versions.state?.workflowMode !== 'auto'
     ? versions.state?.versions.find(version => version.id === versions.state?.currentVersionId && version.question && !version.answer) : undefined;
@@ -1914,18 +1921,23 @@ export function WorkflowPanel({
     window.addEventListener(DEVELOPER_ACTIVE_EVENT, update);
     return () => window.removeEventListener(DEVELOPER_ACTIVE_EVENT, update);
   }, []);
-  const ui = useMemo(() => workflowUIForAudience(rawUI ?? EMPTY_WORKFLOW_UI, developerMode), [rawUI, developerMode]);
+  const ui = useMemo(() => workflowUIForAudience(rawUI ?? EMPTY_WORKFLOW_UI, developerMode, session?.projection), [rawUI, developerMode, session?.projection]);
   const hiddenSlots = useMemo(() => developerMode ? new Set<string>() : hiddenUserSlots(rawUI ?? {}), [rawUI, developerMode]);
   const { view, update: updateView, key: viewKey } = useWorkflowViewState(session, ui, uiReady);
-  const expanded = view.expanded;
   const collapsed = externalPresentation?.collapsed ?? view.collapsed;
   const setCollapsed = useCallback((value: boolean) => updateView({ collapsed: value }), [updateView]);
   const toggleCollapsed = externalPresentation?.onToggleCollapse ?? (() => setCollapsed(!collapsed));
-  const panelExpanded = embedded ? Boolean(externalPresentation?.expanded) : expanded;
   const activeTabId = view.tabId;
   const tabs = useMemo(() => workflowTabsForAudience(rawUI ?? EMPTY_WORKFLOW_UI,
     { slots: session?.slots, steps: session?.steps, projection: session?.projection, workflow_mode: session?.workflow_mode }, developerMode),
   [rawUI, developerMode, session?.slots, session?.steps, session?.projection, session?.workflow_mode]);
+  const singlePaperStep = session?.workflow_id === 'paper_expansion' && session.workflow_mode === 'auto' && tabs.length === 1;
+  const chatIsPrimary = !embedded && singlePaperStep && session?.projection?.display?.status === 'running' && !previewTarget;
+  useEffect(() => {
+    if (chatIsPrimary && view.expanded) updateView({ expanded: false });
+  }, [chatIsPrimary, view.expanded, updateView]);
+  const expanded = view.expanded && !chatIsPrimary;
+  const panelExpanded = embedded ? Boolean(externalPresentation?.expanded) : expanded;
   const runtimeTabIdx = session ? resolveWorkflowRealTabIndex(session, tabs, activeTabId) : -1;
   const runtimeTabId = tabs[runtimeTabIdx]?.id;
   const visibleActiveTabIdx = view.mode === 'following' && !previewTarget && runtimeTabIdx !== -1
@@ -2197,6 +2209,10 @@ export function WorkflowPanel({
   if (!session) return null;
 
   const hasTabs = tabs.length > 0;
+  const completedExpansion = session.workflow_id === 'paper_expansion' && session.status === 'completed'
+    && academicSummary?.kind === 'expansion' && academicSummary.status === 'completed';
+  const showCompactResult = singlePaperStep && completedExpansion
+    && !embedded && !expanded && !previewTarget;
   const showActions =
     session.status === 'waiting' ||
     session.status === 'active' ||
@@ -2258,7 +2274,7 @@ export function WorkflowPanel({
         ?.sort((a, b) => b.attempt - a.attempt)[0]?.status
       : undefined);
   const effectivePast = new Set(session.projection?.past ?? []);
-  const rollbackSteps = showStepRollback ? session.steps!.filter((step, index, all) => effectivePast.has(step.step_id)
+  const rollbackSteps = showStepRollback && !singlePaperStep ? session.steps!.filter((step, index, all) => effectivePast.has(step.step_id)
     && !ui.task_presentation?.hidden_steps?.includes(step.step_id)
     && step.validity !== 'stale'
     && all.findIndex((candidate) => candidate.step_id === step.step_id && candidate.validity !== 'stale') === index) : [];
@@ -2497,7 +2513,7 @@ export function WorkflowPanel({
       <div className='workflow-panel__header'>
         <div className='workflow-panel__header-main'>
         <div className='workflow-panel__header-left'>
-          <ApartmentOutlined className='workflow-panel__logo' aria-hidden />
+          <span className='workflow-panel__logo'><WorkflowIcon name='workflow' size={18} /></span>
           <div className='workflow-panel__heading'>
             <span className='workflow-panel__title'>{ui.name || session.workflow_id}</span>
             {(currentWorkflowVersion || appVersion) && (
@@ -2515,6 +2531,7 @@ export function WorkflowPanel({
           </span>
         </div>
           <div className='workflow-panel__header-tools'>
+          <WorkflowLogExportButton key={session.session_id} runId={session.session_id} />
           <WorkflowVersionsToolbar state={versions.state ?? { sessionId: session.session_id, enabled: false, currentVersionId: null, versions: [] }}
             loading={versions.loading} error={versions.error} onRetry={() => void versions.refresh()}
             onEnabledChange={versions.setEnabled} onSelect={version => navigate(`/memory-management/workflows/conversations/${encodeURIComponent(session.session_id)}/versions/${encodeURIComponent(version.id)}`)} />
@@ -2561,7 +2578,7 @@ export function WorkflowPanel({
               </Dropdown>
             </div>
           </Popover>
-          {(!embedded || externalPresentation?.onToggleExpand) && <button
+          {!chatIsPrimary && (!embedded || externalPresentation?.onToggleExpand) && <button
             type='button'
             className='workflow-panel__expand-btn'
             onClick={() => externalPresentation?.onToggleExpand ? externalPresentation.onToggleExpand() : setExpandedMode(!expanded)}
@@ -2655,7 +2672,7 @@ export function WorkflowPanel({
       )}
 
       {/* Compact step navigation; long workflows scroll horizontally. */}
-      {!collapsed && hasTabs && (
+      {!collapsed && hasTabs && !singlePaperStep && (
         <div className='workflow-panel__tabs' role='tablist'
           aria-label={t(ui.task_presentation?.grouped ? 'chat.workflowOutputs' : 'chat.workflowStages')}
           ref={setTabsScrollRef}
@@ -2775,14 +2792,19 @@ export function WorkflowPanel({
           liveRefresh conversationId={conversationId} />
       </section>}
 
+      {!collapsed && completedExpansion && (
+        <div className='paper-workflow-summary'>
+          <strong>{t('paperTasks.paperCount', { count: academicSummary.paper_count ?? 0 })}</strong>
+          <span>{t('paperTasks.availableCount', { count: academicSummary.ready_count ?? 0 })}</span>
+        </div>
+      )}
       {/* Body */}
-      {!collapsed && (
+      {!collapsed && !chatIsPrimary && !showCompactResult && (
         <div className={`workflow-panel__body${previewTarget ? ' workflow-panel__body--artifact-preview' : ''}`} key={session.session_id} style={graphVisible ? { display: 'none' } : undefined}
           onFocusCapture={event => {
             const target = event.target as HTMLElement;
             if (target.closest('[contenteditable="true"], textarea:not([readonly]), input[type="text"]:not([readonly])')) enterBrowse();
           }}>
-          <div>
           <PageGroupContext.Provider value={{ tabs: ui.tabs ?? [], pages: groupPages, select: selectGroupPage }}>
           {previewTarget && <div className="workflow-panel__artifact-preview" ref={previewFocusRef} tabIndex={-1}
             onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); artifactPreview?.close(); } }}>
@@ -2802,7 +2824,8 @@ export function WorkflowPanel({
                 role='tabpanel'
                 className={isPaperAnalysis ? 'workflow-panel__f4-tab' : undefined}
                 tabIndex={isPaperAnalysis ? 0 : undefined}
-                aria-labelledby={`workflow-tab-${session.session_id}-${tab.id}`}
+                aria-label={singlePaperStep ? tab.label : undefined}
+                aria-labelledby={singlePaperStep ? undefined : `workflow-tab-${session.session_id}-${tab.id}`}
                 hidden={Boolean(previewTarget) || idx !== visibleActiveTabIdx}
               >
                 <WorkflowPanelTabActiveContext.Provider value={idx === visibleActiveTabIdx}>
@@ -2836,7 +2859,6 @@ export function WorkflowPanel({
             />
           )}
           </PageGroupContext.Provider>
-          </div>
         </div>
       )}
 

@@ -248,6 +248,18 @@ describe("NewChatPage featured templates", () => {
     mocks.latestChatLayoutProps = null;
   });
 
+  it.each(["topic_explainer", "knowledge_explainer"])("keeps the canonical profile when opening %s", async profile => {
+    window.sessionStorage.setItem("chat_new_run_in_background", "1");
+    render(<MemoryRouter initialEntries={[`/agent/chat/home?agent_profile=${profile}`]}><NewChatPage /></MemoryRouter>);
+    expect(screen.getByRole("heading", { name: "chat.topicExplainer.title" })).toBeVisible();
+    expect(screen.getByText("chat.topicExplainer.welcome")).toBeVisible();
+    expect(mocks.latestChatInputProps).toMatchObject({ runInBackground: false, allowMentions: false, launchAgentProfile: "topic_explainer" });
+    expect(screen.queryByLabelText("featured-cases")).not.toBeInTheDocument();
+
+    await act(async () => mocks.latestChatInputProps.setIsChatContent(true));
+    expect(mocks.latestChatLayoutProps.launchAgentProfile).toBe("topic_explainer");
+  });
+
   it('opens workflow launches in task mode, waits for defaults and never auto-submits', async () => {
     const submit = vi.fn();
     window.addEventListener('lazymind:chat-submit-input', submit);
@@ -562,6 +574,69 @@ describe("NewChatPage featured templates", () => {
       );
     });
     expect(readChatConversationFilters().filter).toBe("task");
+  });
+
+  function example(id: string, prompt: string, ...files: string[]): ShowcaseCase["tasks"][number] {
+    return {
+      ...featuredCase.tasks[0],
+      id,
+      prompt,
+      attachments: files.length ? files.map(name => ({ name, url: `/showcase-assets/${name}` })) : undefined,
+    };
+  }
+
+  it.each([
+    { id: "writer-workflow", tasks: [
+      example("cthulhu-short-story", "写一篇克苏鲁风格恐怖短篇小说"),
+      example("greenhouse-weekly-report", "根据巡检记录写一份温室交接短报", "report.md"),
+      example("team-retrospective-from-outline", "按大纲撰写团队复盘", "outline.md", "evidence.md"),
+      example("locker-zero-mystery", "根据约稿写一篇悬疑短篇《零号寄存柜》", "brief.md"),
+    ] },
+    { id: "paper-writing", tasks: [
+      example("outline-and-draft", "根据材料写论文初稿", "resnet.md"),
+      example("bert-roberta-review", "根据两份材料写文献综述", "bert.md", "roberta.md"),
+    ] },
+  ])("launches $id with its first example and preserves explicit task choices", async ({ id, tasks }) => {
+    const writerCase: ShowcaseCase = {
+      ...featuredCase,
+      id,
+      type: "workflow",
+      workflow_ref: `builtin:${id}`,
+      tasks,
+    };
+    mocks.listShowcaseCases.mockResolvedValue({
+      cases: [writerCase],
+      categories: [],
+      total: 1,
+    });
+
+    render(
+      <MemoryRouter initialEntries={[`/agent/chat/home?showcase_case=${id}&showcase_entry=work`]}>
+        <NewChatPage />
+      </MemoryRouter>,
+    );
+
+    const input = screen.getByRole("textbox", { name: "chat-input" });
+    await waitFor(() => {
+      expect(input).toHaveValue(writerCase.tasks[0].prompt);
+      expect(mocks.latestChatInputProps.showcaseSelection.task.value).toBe(writerCase.tasks[0].id);
+      expect(mocks.latestChatInputProps.showcaseAttachments).toEqual(writerCase.tasks[0].attachments);
+    });
+    expect(mocks.latestChatInputProps.runInBackground).toBe(true);
+
+    act(() => mocks.latestChatInputProps.showcaseSelection.task.onChange("__full_capability__"));
+    expect(input).toHaveValue("showcase.fullWritingCapabilityPrompt");
+    expect(mocks.latestChatInputProps.showcaseSelection.task.value).toBe("__full_capability__");
+    expect(mocks.latestChatInputProps.showcaseAttachments).toBeUndefined();
+
+    expect(mocks.latestChatInputProps.showcaseSelection.task.options.map(({ value }: { value: string }) => value))
+      .toEqual(["__full_capability__", ...tasks.map(task => task.id)]);
+    for (const task of [...tasks.slice(1), tasks[0]]) {
+      act(() => mocks.latestChatInputProps.showcaseSelection.task.onChange(task.id));
+      expect(input).toHaveValue(task.prompt);
+      expect(mocks.latestChatInputProps.showcaseSelection.task.value).toBe(task.id);
+      expect(mocks.latestChatInputProps.showcaseAttachments).toEqual(task.attachments);
+    }
   });
 
   it("opens a chat demo in Quick Q&A mode even when New task was active", async () => {
@@ -910,5 +985,45 @@ describe("NewChatPage featured templates", () => {
     act(() => mocks.latestChatInputProps.showcaseSelection.skill.onChange("paper-reading"));
     expect(await screen.findByText("论文集选择")).toBeInTheDocument();
     expect(mocks.latestChatInputProps.value).not.toContain("论文阅读");
+  });
+
+  it("shows topic explainer in chat quick selection, hides it in work, and offers a back-to-chat exit", async () => {
+    mocks.listShowcaseCases.mockResolvedValue({
+      cases: [
+        { ...featuredCase, id: "paper-reading", title: "论文阅读", type: "page", page_action: "open_paper_library", featured_order: 1, tasks: [] },
+        { ...featuredCase, id: "topic-explainer", title: "知识讲解", type: "page", page_action: "open_topic_explainer", featured_order: 2, tasks: [] },
+      ],
+      categories: [],
+    });
+    const view = render(
+      <MemoryRouter initialEntries={["/agent/chat/home?showcase_entry=work"]}>
+        <NewChatPage />
+      </MemoryRouter>,
+    );
+    await waitFor(() => {
+      expect(mocks.latestChatInputProps.showcaseSelection.skill.options.map((option: { value: string }) => option.value)).toEqual(["paper-reading"]);
+    });
+    view.unmount();
+
+    render(
+      <MemoryRouter initialEntries={["/agent/chat/home?showcase_entry=chat"]}>
+        <NewChatPage />
+      </MemoryRouter>,
+    );
+    await waitFor(() => {
+      expect(mocks.latestChatInputProps.showcaseSelection.skill.options.map((option: { value: string }) => option.value)).toEqual([
+        "paper-reading",
+        "topic-explainer",
+      ]);
+    });
+    act(() => mocks.latestChatInputProps.showcaseSelection.skill.onChange("topic-explainer"));
+    const exitButton = await screen.findByRole("button", { name: "chat.topicExplainer.backToChat" });
+    expect(screen.getByRole("heading", { name: "chat.topicExplainer.title" })).toBeInTheDocument();
+
+    fireEvent.click(exitButton);
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "chat.topicExplainer.backToChat" })).not.toBeInTheDocument();
+    });
+    expect(mocks.latestChatInputProps.runInBackground).toBe(false);
   });
 });

@@ -65,7 +65,7 @@ export default function FeaturedCapabilityMenu({ menuHeight, selectionKey, contr
     if (controls) setSelection(selectionKey, controls.skill.value ? { caseId: controls.skill.value, taskId: controls.task?.value } : undefined);
   }, [controls?.skill.value, controls?.task?.value, selectionKey, setSelection]);
 
-  const options = controls?.skill.options ?? cases.filter(item => item.featured && matchesShowcaseEntryType(item.type, runInBackground ? 'work' : 'chat')).sort((a, b) => a.featured_order - b.featured_order).slice(0, 6).map(item => ({ value: item.id, label: item.title, description: item.description, pageAction: item.page_action }));
+  const options = controls?.skill.options ?? cases.filter(item => item.featured && matchesShowcaseEntryType(item.type, runInBackground ? 'work' : 'chat', item.page_action)).sort((a, b) => a.featured_order - b.featured_order).slice(0, 6).map(item => ({ value: item.id, label: item.title, description: item.description, pageAction: item.page_action }));
   const taskOptions: ShowcaseSelection['skill']['options'] = controls?.task?.options ?? [{ value: '', label: t('showcase.fullCapability') }, ...(selected?.tasks || []).map(task => ({ value: task.id, label: task.title, description: task.description }))];
   const title = controls?.skill.selectedLabel ?? selected?.title;
   const selectedTaskId = controls?.task?.value ?? (selected?.tasks.some(task => task.id === selection?.taskId) ? selection?.taskId : '');
@@ -79,7 +79,11 @@ export default function FeaturedCapabilityMenu({ menuHeight, selectionKey, contr
     triggerRef.current?.focus();
   };
 
-  return <Popover styles={{ body: { height: menuHeight } }} trigger='click' {...composerMenuPlacement} open={open && !disabled} onOpenChange={onOpenChange}
+  return <Popover styles={{ body: { height: menuHeight } }} trigger='click' {...composerMenuPlacement} open={open && !disabled}
+    onOpenChange={(nextOpen) => {
+      if (nextOpen && controls?.showTasksOnOpen) setLevel('task');
+      onOpenChange(nextOpen);
+    }}
     overlayClassName='chat-composer-menu chat-featured-popover' content={<div ref={menuRef} className='chat-featured-menu'>
       <div className='chat-featured-heading'>
         {level === 'task' ? <button className='chat-featured-back' type='button' onClick={() => setLevel('case')} aria-label={t('chat.featuredBack')}><LeftOutlined aria-hidden /></button> : null}
@@ -102,7 +106,14 @@ export default function FeaturedCapabilityMenu({ menuHeight, selectionKey, contr
               <button type='button' role='option' key={option.value} aria-selected={level === 'case' ? selection?.caseId === option.value : selectedTaskId === option.value}
                 onClick={() => {
                   if (level === 'task') chooseTask(option.value);
-                  else { if (!controls) onBindingChange([], true); setSelection(selectionKey, { caseId: option.value }); controls?.skill.onChange(option.value); setLevel('task'); }
+                  else {
+                    if (!controls) onBindingChange([], true);
+                    if (!controls?.showTasksOnOpen || controls.skill.value !== option.value) {
+                      setSelection(selectionKey, { caseId: option.value });
+                      controls?.skill.onChange(option.value);
+                    }
+                    setLevel('task');
+                  }
                 }}>{content}</button>
             );
           })}
