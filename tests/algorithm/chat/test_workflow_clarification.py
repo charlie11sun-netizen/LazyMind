@@ -8,7 +8,7 @@ from lazyllm.tools.agent import ToolExecutionError
 
 from lazymind.chat.engine.tools.ask_user import question_card_payload
 from lazymind.chat.workflow.clarification import resolve_fields, startup_card, startup_metadata
-from lazymind.document_tools.paper.writing.startup import startup_questions
+from lazymind.document_tools.paper.writing.startup import normalize_reference_count, startup_questions
 
 
 ROOT = Path(__file__).resolve().parents[3] / 'workflows'
@@ -34,7 +34,7 @@ def test_paper_research_direction_card_choices(suggestions, expected_type, expec
         field for field in policy('paper-writing')['clarification_fields']
         if field['id'] == 'research_direction'
     )
-    questions = startup_questions([field], {}, json.dumps(suggestions), '')
+    questions = startup_questions([field], {}, json.dumps(suggestions))
     [question] = startup_card(questions, {})['questions']
 
     assert question['id'] == 'research_direction'
@@ -503,6 +503,64 @@ def startup_tools(monkeypatch):
         )[0]
 
     return build, client, toolkit, events
+
+
+@pytest.mark.parametrize('reference_count', [None, '20', '30'])
+def test_paper_startup_reuses_explicit_prompt_requirements(startup_tools, reference_count):
+    build, _, toolkit, events = startup_tools
+    request = '写一篇关于多智能体任务分配失败恢复的英文论文，全文 6000 词，计划投 CHI。'
+    inputs = {'target_venue': 'CHI', 'research_direction': '多智能体任务分配失败恢复',
+              'paper_language': 'en', 'word_target': '6000 词'}
+    if reference_count is not None:
+        request += f'请使用 {reference_count} 篇参考文献。'
+        inputs['reference_count'] = reference_count
+    trigger = build(policy('paper-writing'), request, workflow_id='paper-writing')
+    result = trigger(input_bindings=inputs)
+    if reference_count is None:
+        assert result['missing_clarification_fields'] == ['reference_count']
+        toolkit.prepare_workflow.assert_not_called()
+        [event] = events
+        [question] = event[1]['questions']
+        assert question['id'] == 'reference_count'
+        assert question['choices'] == [
+            '12–20 篇（默认）', '20–30 篇（可能耗时更长）', '30–40 篇（可能耗时更长）', '__ask_user_other__',
+        ]
+        resolved, missing = resolve_fields(
+            policy('paper-writing'), request, previous={
+                'paper_writing_scope': 'new_paper', **inputs, 'reference_count': question['choices'][0],
+            },
+        )
+        assert not missing
+        assert normalize_reference_count(resolved['reference_count']) == 'default'
+        return
+    assert result['outcome'] == 'ready'
+    assert not events
+    submitted = toolkit.prepare_workflow.call_args.kwargs['clarification_values']
+    assert submitted == {'paper_writing_scope': 'new_paper', **inputs}
+    if reference_count == '30':
+        from lazymind.chat.service.component.tool_rendering import _tool_result_preview
+        assert '文献综述步骤可能需要更长时间' in result['user_notice']
+        assert result['user_notice'] in _tool_result_preview('trigger_paper_writing_workflow', result, language='zh')
+    else:
+        assert 'user_notice' not in result
+
+
+def test_paper_startup_only_asks_for_the_broad_direction(startup_tools):
+    build, _, toolkit, events = startup_tools
+    trigger = build(policy('paper-writing'), '写一篇关于人工智能的中文论文，3000 字，引用 15 篇，不指定投稿目标。',
+                    workflow_id='paper-writing')
+    result = trigger(input_bindings={
+        'target_venue': 'general', 'paper_language': 'zh-CN', 'word_target': '3000 字', 'reference_count': '15',
+        'research_direction_options': json.dumps(['行业模型的数据偏差', '多智能体任务分配']),
+    })
+    assert result['missing_clarification_fields'] == ['research_direction']
+    toolkit.prepare_workflow.assert_not_called()
+    [event] = events
+    assert event[0] == 'ask_pending'
+    [direction] = event[1]['questions']
+    assert direction['id'] == 'research_direction'
+    assert direction['choices'] == ['行业模型的数据偏差', '多智能体任务分配', '__ask_user_other__']
+    assert json.loads(event[1]['workflow']['values_json'])['reference_count'] == '15'
 
 
 @pytest.mark.parametrize('brief,model_choice,count_evidence', [

@@ -42,6 +42,47 @@ def test_requested_coverage_preserves_real_sources_and_never_blocks(context, cou
     assert [paper['text'] for paper in material(pool, 'papers')['content']] == [p['text'] for p in papers]
 
 
+@pytest.mark.parametrize(('reference_count', 'limits', 'exact'), [
+    ('30', (30, 30), 30),
+    ('20–30 篇（可能耗时更长）', (20, 30), None),
+    ('30–40 篇（可能耗时更长）', (30, 40), None),
+])
+def test_confirmed_references_control_review_target(context, reference_count, limits, exact):
+    launch_request = 'Write about interactive writing.\n\nConfirmed workflow parameters:\n' + json.dumps({
+        'paper_writing_scope': 'new_paper', 'reference_count': reference_count,
+    })
+    context = replace(context, launch_request=launch_request)
+    with tools.paper_scope(context):
+        prepared = tools._prepared_inputs(context)
+        assert prepared['paper_count_range'] == dict(zip(('min', 'max'), limits))
+        receipt = tools.receipt_reference(context, 'papers', [
+            {'id': 'test1', 'title': 'Test paper', 'text': 'Supplied research evidence.'},
+        ])
+        bundle = tools.paper_prepare_candidate({
+            'evidence': 'Supplied evidence [文献:test1]', 'selected_paper_ids': ['test1'],
+            'search_plan': {'requested_paper_count': 12},
+        }, [receipt])
+    assert any(str(limits[0]) in warning for warning in bundle['quality_warnings'])
+    artifact = next(item for item in bundle['artifacts'] if item['slot'] == 'literature_review_pool')
+    pool = json.loads(base64.b64decode(artifact['value']['content_base64']))
+    assert pool['review_search_plan']['requested_paper_count'] == exact
+
+
+def test_first_writing_step_uses_confirmed_language_and_length(context):
+    request = '写一篇论文。论文用中文。全文 3000 字。'
+    launch_request = request + '\n\nConfirmed workflow parameters:\n' + json.dumps({
+        'paper_writing_scope': 'new_paper', 'paper_language': 'en', 'word_target': '6000–8000 词',
+    })
+    pool = pool_from_business({'topic': 'Interactive writing', 'question': 'Does assistance aid revision?'})
+    context = replace(context, step_id='write_outline', request=launch_request, launch_request=launch_request)
+    constraints = tools.step_inputs(context, pool)['constraints']
+    assert constraints['paper_language'] == 'en'
+    assert constraints['word_target'] == 7000
+    updated = tools.step_inputs(replace(context, request=request), pool)['constraints']
+    assert updated['paper_language'] == 'zh-CN'
+    assert updated['word_target'] == 3000
+
+
 def test_search_exposes_complementary_sources_and_reuses_snapshot(context, monkeypatch):
     from lazymind.document_tools.paper.review import materials, search
     calls = []

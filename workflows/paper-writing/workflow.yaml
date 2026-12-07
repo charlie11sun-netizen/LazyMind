@@ -23,9 +23,10 @@ when_to_use: >
   review or revise, bind the exact attachment filename to manuscript_file; do not first summarize or copy the
   manuscript through Chat. Bind pasted manuscript text to manuscript_text; paper_topic and review_request are
   optional. Choose the entry stage by the user's requested unfinished work, never by attachment format.
-  Before starting a new full manuscript, classify paper_writing_scope and bind the startup fields the user
-  already specified. Always ask the user to confirm the submission target, including a target already
-  mentioned in the request. Let the workflow trigger ask for any other missing requirements in the same card.
+  Before starting a new full manuscript, classify paper_writing_scope and extract the submission target,
+  concrete research direction, manuscript language, length, and reference count already stated in the user's
+  initial request. Bind those values directly and let the workflow ask only for missing requirements.
+  A broad topic alone is unresolved. When the user gives no reference count, offer the configured default range.
   When research_direction is suggest_topics, begin at research_topic to propose options for the original theme.
   Standalone research, literature review, outline, experiment, analysis, manuscript review and revision use
   their existing entry rules. Structured writing briefs can supply the requirements directly.
@@ -99,10 +100,9 @@ runtime:
       value_aliases: {'暂无特定目标（按通用学术标准）': general}
       applies_when: {field: paper_writing_scope, equals: new_paper}
       ask_when: >
-        Confirm on every new paper, even if the original request names a venue or asks for general standards.
-        The native chat trigger uses a supplied exact venue as a suggested answer only. On other hosts,
-        leave the field unset until the user answers the startup question. Use general when the user
-        selects general academic standards on the card.
+        Bind a journal, conference, course, or other submission target explicitly named in the initial
+        request. Bind general if the user explicitly says there is no target or asks for general academic
+        standards. Leave the field unset when the request does not identify the target.
     - id: research_direction
       question: 这篇论文具体要研究什么？
       reason: 研究问题或范围决定选题、检索内容和正文结构。
@@ -111,9 +111,10 @@ runtime:
       required: true
       applies_when: {field: paper_writing_scope, not_equals: existing_task}
       ask_when: >
-        Bind the research question, focused direction or sufficiently specific supplied title in the
-        user's own terms. Consider structured topic/question and the user's description of their sources.
-        A broad theme alone is unresolved. Respect explicit delegation to propose topics as suggest_topics.
+        Bind the user's concrete research question, focused direction, or sufficiently specific title from the
+        initial request or structured brief. A broad discipline, technology, or theme without a concrete problem,
+        objective, comparison, or application is unresolved. Ask the user to choose or write a direction in that case.
+        Respect explicit delegation to propose topics as suggest_topics.
     - id: research_direction_options
       question: 可供本次任务选择的研究方向
       type: text
@@ -152,6 +153,21 @@ runtime:
         stated delegation to choose an appropriate length. Use the structured word_target if
         provided. Do not use section or abstract counts. An explicitly requested page count
         stays in pages. If only language or length is missing, omit only that missing value.
+    - id: reference_count
+      question: 参考文献需要多少篇？
+      reason: 文献数量影响综述的覆盖范围和耗时。
+      type: single
+      resolution: model
+      required: true
+      allow_other: true
+      choices: ['使用默认范围']
+      value_aliases: {'使用默认范围': default}
+      applies_when: {field: paper_writing_scope, equals: new_paper}
+      ask_when: >
+        Extract an explicit final reference count or range from the initial request, such as 30 or 25–35.
+        Count cited academic papers, including retained papers. Do not infer a count or use a page count,
+        a temporary search limit, or the number of attached documents. Omit the binding if unspecified so
+        the card can offer the configured default range and larger counts.
   execution:
     version: '1'
     skills:

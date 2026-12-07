@@ -270,10 +270,15 @@ def step_inputs(ctx, pool):
                for key in ('papers', 'source_data', 'data')):
             raise contracts.MissingMaterials('材料已更新，请先回到 F3 整理并确认')
     value = business_input(ctx.step_id, pool, ctx.request or pool.get('request', ''))
+    current_request = ctx.request
     if ctx.step_id in WRITING_STEPS:
         from .writing.startup import confirmed_requirements, planning_target
         brief = confirmed_requirements(ctx.launch_request)
         if brief:
+            if confirmed_requirements(current_request) == brief:
+                # At launch, CurrentUserInput repeats the original prompt and confirmed answers.
+                # Only a separate follow-up may override those already resolved requirements.
+                current_request = ''
             if confirmed_requirements(value['request']) != brief:
                 value['request'] += '\n\n写作需求确认结果：\n' + json.dumps(brief, ensure_ascii=False)
             if 'constraints' in value:
@@ -286,7 +291,7 @@ def step_inputs(ctx, pool):
     if 'constraints' in value:
         from .writing.requirements import resolve_constraints
         value['constraints'] = resolve_constraints(value['constraints'], ctx.launch_request,
-                                                   current_request=ctx.request)
+                                                   current_request=current_request)
     if ctx.step_id == 'revise_document':
         import re
         request = ctx.request or ''
@@ -473,14 +478,19 @@ def _prepared_inputs(ctx, pool=None, value=None, *, preview_draft=False) -> dict
         from .review.materials import SearchPlan
         from .prompts.literature_review_prompt import MATERIAL_SELECTION_PROMPT
         from lazymind.config import config
+        from .writing.startup import confirmed_requirements, reference_range
+        requested_range = reference_range(confirmed_requirements(ctx.launch_request).get('reference_count'))
         result['search_plan_schema'] = SearchPlan.model_json_schema()
         result['search_guidance'] = ('Use short, complementary'
                                      + MATERIAL_SELECTION_PROMPT.split('Use short, complementary', 1)[1])
-        result['paper_count_range'] = {'min': config['paper_review_min_paper_count'],
-                                       'max': config['paper_review_max_paper_count']}
+        minimum, maximum = requested_range or (
+            config['paper_review_min_paper_count'], config['paper_review_max_paper_count'],
+        )
+        result['paper_count_range'] = {'min': minimum, 'max': maximum}
         result['retrieval_contract'] = (
-            'Plan before searching. Return output.search_plan with requested_paper_count set to the actual '
-            'user-requested FINAL total, including retained academic papers, or null when unspecified. '
+            'Plan before searching. Use paper_count_range as the target range. Return output.search_plan with '
+            'requested_paper_count set to the user-confirmed exact FINAL total, including retained academic papers. '
+            'Use null when working to a range. '
             'Background does not count. Use concise complementary queries and page the returned snapshots. '
             'Fill the shortfall with relevant readable papers, never weak padding. A requested total is '
             'reported at publication. Preserve real sources and disclose an unattainable shortfall without '
@@ -1848,7 +1858,12 @@ def paper_prepare_candidate(output: dict, receipts: list[dict]) -> dict:
             except ValueError:
                 search_plan = SearchPlan()
                 quality_warnings.append('检索计划格式未完整记录，已保留实际取得的文献继续流程。')
-            requested = search_plan.requested_paper_count
+            from .writing.startup import confirmed_requirements, reference_range
+            requested_range = reference_range(confirmed_requirements(ctx.launch_request).get('reference_count'))
+            if requested_range:
+                minimum, maximum = requested_range
+                search_plan.requested_paper_count = minimum if minimum == maximum else None
+            requested = requested_range[0] if requested_range else search_plan.requested_paper_count
             actual = _paper_count(generated['papers'])
             if requested is not None and actual < requested:
                 quality_warnings.append(
