@@ -34,11 +34,16 @@ Review the following as appropriate to the paper type and supplied content; do n
    selective evidence, and confirmation bias.
 4. Evidence and citations: support for claims and conflicts with supplied materials. Distinguish supported
    findings from facts that cannot be verified.
-5. Structure and expression: coherent section proportions, compact single-paragraph abstract and conclusion,
+5. Structure and expression: coherent section proportions, compact crisp-sentence abstract and conclusion,
    clear methods and results, readable figures, consistent terminology and economical discussion. Assess
-   standalone academic narration, with dataset labels and collection/measurement provenance in the methods.
-   Assess each passage's relevance to the research question, methods and observations. Consolidate repeated
-   study-limitations statements in the discussion.
+   standalone academic narration matching top-tier journal/conference or thesis conventions, with natural
+   scientific variable names and collection/measurement provenance in the methods. Flag report-style material
+   inventories, author-by-author literature stringing lacking claim-first synthesis and clustered citations,
+   mechanical tour-guide trailers, leaked internal workflow IDs or raw code column names (or unrequested raw
+   code dumps) in main prose, or repetitive defensive hedging that overshadows scholarly analysis. Consolidate
+   repeated study-limitations statements in the discussion; when flagging overclaiming or evidence boundaries,
+   recommend precise academic scoping at the affected conclusion rather than inserting repetitive negative
+   disclaimers throughout the manuscript.
 6. Broken figure/citation links, unresolved insertion markers or inconsistent bibliography numbering in
    this submitted paper. Report them as issues; do not require an uploaded paper to use our internal markers.
 
